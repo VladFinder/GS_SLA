@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Квартальная оценка SLA</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f4f0;--surface:#fff;--s2:#f9f8f5;
+  --ink:#1a1916;--ink2:#3d3c39;--muted:#8a8880;
+  --border:#e5e3dc;--border2:#c8c5bc;
+  --accent:#2563eb;--abg:#eff6ff;
+  --green:#16a34a;--gbg:#f0fdf4;
+  --amber:#d97706;--ambg:#fffbeb;
+  --red:#dc2626;--rbg:#fef2f2;
+  --sans:"Onest",sans-serif;--mono:"IBM Plex Mono",monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:var(--sans);background:var(--bg);color:var(--ink);min-height:100vh;}
+
+/* HEADER */
+header{
+  background:var(--ink);padding:0 24px;height:52px;
+  display:flex;align-items:center;gap:14px;
+  position:sticky;top:0;z-index:100;
+}
+.logo{font-family:var(--mono);font-size:12px;color:rgba(255,255,255,.4);letter-spacing:.06em;white-space:nowrap;}
+.logo span{color:#fff;}
+.mode-tabs{display:flex;gap:4px;margin-left:auto;}
+.mode-btn{
+  background:transparent;border:none;color:rgba(255,255,255,.4);
+  font-family:var(--sans);font-size:13px;font-weight:500;
+  padding:6px 14px;border-radius:6px;cursor:pointer;transition:all .15s;white-space:nowrap;
+}
+.mode-btn:hover{color:#fff;background:rgba(255,255,255,.08);}
+.mode-btn.active{color:#fff;background:rgba(255,255,255,.14);}
+.qbadge{font-family:var(--mono);font-size:11px;color:rgba(255,255,255,.35);white-space:nowrap;}
+
+/* LAYOUT */
+.page{display:none;}
+.page.active{display:block;}
+
+/* ── ОБЩАЯ ПАНЕЛЬ ВЫБОРА ОТДЕЛА ── */
+.dept-bar{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  padding:12px 24px;display:flex;align-items:center;gap:12px;
+}
+.dept-bar label{font-size:13px;color:var(--muted);white-space:nowrap;}
+.dept-sel{
+  flex:1;max-width:320px;background:var(--s2);border:1px solid var(--border);
+  border-radius:8px;font-family:var(--sans);font-size:14px;font-weight:500;
+  color:var(--ink);padding:8px 32px 8px 12px;appearance:none;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238a8880' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;
+}
+.dept-sel:focus{outline:none;border-color:var(--border2);}
+
+/* MAIN WRAP */
+.wrap{max-width:800px;margin:0 auto;padding:28px 20px 80px;}
+
+/* ── СПРАВОЧНИК (режим 1) ── */
+.ref-welcome{text-align:center;padding:60px 40px;}
+.ref-welcome h2{font-size:24px;font-weight:700;margin-bottom:8px;}
+.ref-welcome p{font-size:15px;color:var(--muted);line-height:1.6;}
+.ref-welcome .hint{margin-top:16px;font-size:13px;color:var(--muted);font-family:var(--mono);}
+
+.ref-header{margin-bottom:20px;}
+.ref-title{font-size:20px;font-weight:700;margin-bottom:4px;}
+.ref-sub{font-size:14px;color:var(--muted);}
+.ref-tabs{display:flex;gap:6px;margin-bottom:20px;}
+.ref-tab{
+  background:var(--surface);border:1px solid var(--border);border-radius:8px;
+  padding:8px 16px;font-family:var(--sans);font-size:13px;font-weight:500;
+  cursor:pointer;color:var(--ink2);transition:all .15s;
+}
+.ref-tab:hover{border-color:var(--border2);}
+.ref-tab.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+
+.search-inp{
+  width:100%;background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;font-family:var(--sans);font-size:14px;
+  padding:10px 14px;color:var(--ink);margin-bottom:16px;transition:border-color .15s;
+}
+.search-inp:focus{outline:none;border-color:var(--border2);}
+.search-inp::placeholder{color:var(--muted);}
+
+.group-title{
+  font-size:11px;font-weight:600;text-transform:uppercase;
+  letter-spacing:.08em;color:var(--muted);
+  padding:8px 0 6px;border-bottom:1px solid var(--border);margin-bottom:1px;
+}
+.sla-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;margin-bottom:6px;cursor:pointer;
+  transition:border-color .15s,box-shadow .15s;overflow:hidden;
+}
+.sla-card:hover{border-color:var(--border2);box-shadow:0 1px 6px rgba(0,0,0,.06);}
+.sla-card.open{border-color:var(--accent);}
+.sla-card.them.open{border-color:var(--green);}
+.card-head{display:flex;align-items:center;gap:10px;padding:12px 16px;}
+.card-fn{font-size:14px;font-weight:500;flex:1;line-height:1.4;}
+.dept-badge{
+  font-family:var(--mono);font-size:11px;padding:2px 8px;
+  border-radius:5px;white-space:nowrap;flex-shrink:0;
+  background:var(--gbg);color:var(--green);
+}
+.chevron{flex-shrink:0;width:16px;height:16px;color:var(--muted);transition:transform .2s;}
+.sla-card.open .chevron{transform:rotate(180deg);}
+.card-body{display:none;padding:0 16px 14px;}
+.sla-card.open .card-body{display:block;}
+.card-meta{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:10px;}
+.meta-item{display:flex;align-items:baseline;gap:5px;}
+.meta-lbl{font-size:12px;color:var(--muted);}
+.meta-val{font-size:13px;font-weight:500;color:var(--ink2);}
+.metric-box{
+  background:var(--abg);border:1px solid #bfdbfe;
+  border-left:3px solid var(--accent);border-radius:0 6px 6px 0;
+  padding:10px 14px;font-size:13px;line-height:1.65;color:#1e3a8a;white-space:pre-wrap;
+}
+.them .metric-box{background:var(--gbg);border-color:#bbf7d0;border-left-color:var(--green);color:#14532d;}
+.empty-msg{
+  text-align:center;padding:40px;color:var(--muted);font-size:14px;
+  background:var(--surface);border:1px dashed var(--border);border-radius:10px;
+}
+
+/* ── ОПРОС (режим 2) ── */
+.survey-welcome{text-align:center;padding:60px 40px;}
+.survey-welcome h2{font-size:24px;font-weight:700;margin-bottom:8px;}
+.survey-welcome p{font-size:15px;color:var(--muted);line-height:1.6;}
+.survey-welcome .hint{margin-top:16px;font-size:13px;color:var(--muted);font-family:var(--mono);}
+
+/* Шаги опроса */
+.svy-step{display:none;}
+.svy-step.active{display:block;animation:fadeIn .2s;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+.back-btn{
+  background:transparent;border:none;color:var(--muted);
+  font-family:var(--sans);font-size:13px;cursor:pointer;
+  padding:0;margin-bottom:20px;display:flex;align-items:center;gap:5px;
+}
+.back-btn:hover{color:var(--ink);}
+
+.target-list{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;}
+.tgt-btn{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:14px 18px;cursor:pointer;font-family:var(--sans);
+  display:flex;align-items:center;justify-content:space-between;transition:all .15s;
+}
+.tgt-btn:hover{border-color:var(--border2);}
+.tgt-btn.done{opacity:.55;}
+.tgt-name{font-size:15px;font-weight:600;}
+.tgt-meta{font-size:12px;color:var(--muted);margin-top:2px;}
+
+.eval-bar{
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:14px 18px;margin-bottom:20px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.eval-info .eval-lbl{font-size:12px;color:var(--muted);}
+.eval-info .eval-name{font-size:17px;font-weight:700;margin-top:2px;}
+.sla-ref-link{
+  font-size:12px;color:var(--accent);text-decoration:none;
+  font-family:var(--mono);background:var(--abg);padding:5px 10px;
+  border-radius:6px;border:1px solid #bfdbfe;white-space:nowrap;cursor:pointer;
+}
+.sla-ref-link:hover{background:#dbeafe;}
+
+.prog-wrap{margin-bottom:20px;}
+.prog-top{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:6px;}
+.prog-bar{height:4px;background:var(--border);border-radius:2px;}
+.prog-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .3s;}
+
+.q-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:10px;}
+.q-num{font-family:var(--mono);font-size:11px;color:var(--muted);margin-bottom:6px;}
+.q-product{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px;}
+.q-fn{font-size:15px;font-weight:600;line-height:1.45;margin-bottom:10px;}
+.q-sla{
+  font-size:13px;color:var(--accent);background:var(--abg);
+  border-left:3px solid var(--accent);padding:8px 12px;
+  border-radius:0 8px 8px 0;margin-bottom:14px;line-height:1.55;
+}
+.q-sla-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:3px;}
+.freq-row{display:flex;flex-wrap:wrap;gap:6px;}
+.freq-btn{
+  background:var(--s2);border:1px solid var(--border);border-radius:8px;
+  padding:8px 13px;font-family:var(--sans);font-size:13px;font-weight:500;
+  cursor:pointer;transition:all .15s;color:var(--ink2);white-space:nowrap;
+}
+.freq-btn:hover{border-color:var(--border2);}
+.f-always{background:#f0fdf4;border-color:#86efac;color:#15803d;}
+.f-usually{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8;}
+.f-half{background:#fffbeb;border-color:#fcd34d;color:#b45309;}
+.f-rarely{background:#fff7ed;border-color:#fdba74;color:#c2410c;}
+.f-never{background:#fef2f2;border-color:#fca5a5;color:#b91c1c;}
+.f-na{background:var(--s2);border-color:var(--border);color:var(--muted);}
+
+.open-section{margin-top:16px;border-top:1px solid var(--border);padding-top:16px;}
+.open-lbl{font-size:13px;font-weight:600;margin-bottom:4px;}
+.open-sub{font-size:12px;color:var(--muted);margin-bottom:8px;}
+textarea.oinp{
+  width:100%;padding:10px 12px;background:var(--s2);border:1px solid var(--border);
+  border-radius:8px;font-family:var(--sans);font-size:13px;color:var(--ink);
+  resize:vertical;min-height:64px;
+}
+textarea.oinp:focus{outline:none;border-color:var(--border2);}
+textarea.oinp::placeholder{color:var(--muted);}
+.cbs{display:flex;flex-direction:column;gap:8px;}
+.cb-row{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;}
+.cb-row input{width:15px;height:15px;cursor:pointer;accent-color:var(--accent);}
+
+.submit-btn{
+  background:var(--ink);color:#fff;border:none;border-radius:10px;
+  padding:14px 28px;font-family:var(--sans);font-size:15px;font-weight:600;
+  cursor:pointer;margin-top:6px;transition:opacity .15s;width:100%;
+}
+.submit-btn:hover{opacity:.85;}
+.submit-btn:disabled{opacity:.35;cursor:default;}
+
+.done-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:36px;text-align:center;}
+.done-icon{font-size:44px;margin-bottom:14px;}
+.done-title{font-size:22px;font-weight:700;margin-bottom:8px;}
+.done-sub{font-size:15px;color:var(--muted);line-height:1.6;margin-bottom:24px;}
+.res-list{text-align:left;max-width:520px;margin:0 auto 24px;}
+.res-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.res-row:last-child{border:none;}
+.r-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.d-green{background:var(--green);} .d-blue{background:var(--accent);}
+.d-amber{background:var(--amber);} .d-red{background:var(--red);}
+.d-muted{background:var(--muted);}
+.another-btn{
+  background:var(--s2);border:1px solid var(--border);border-radius:10px;
+  padding:12px 20px;font-family:var(--sans);font-size:14px;font-weight:500;
+  cursor:pointer;color:var(--ink);transition:all .15s;
+}
+.another-btn:hover{border-color:var(--border2);}
+
+@media(max-width:600px){
+  header{padding:0 14px;gap:8px;}
+  .logo{display:none;}
+  .qbadge{display:none;}
+  .wrap{padding:18px 14px 80px;}
+  .mode-btn{padding:6px 10px;font-size:12px;}
+  .dept-bar{padding:10px 14px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">SLA · <span>Galileosky</span></div>
+  <div class="mode-tabs">
+    <button class="mode-btn active" id="mRef" onclick="setMode('ref')">📋 Справочник</button>
+    <button class="mode-btn" id="mSvy" onclick="setMode('svy')">✏️ Оценка</button>
+  </div>
+  <div class="qbadge" id="qbadge"></div>
+</header>
+
+<!-- ОБЩАЯ ПАНЕЛЬ ВЫБОРА ОТДЕЛА -->
+<div class="dept-bar">
+  <label>Ваш отдел:</label>
+  <select class="dept-sel" id="deptSel" onchange="onDeptChange()">
+    <option value="">— выберите отдел —</option>
+    <option>ОРКС (Продажи РФ / ТП РФ)</option>
+    <option>Бухгалтерия</option>
+    <option>Производство</option>
+    <option>ВЭД</option>
+    <option>Продажи Экспорт</option>
+    <option>Маркетинг</option>
+    <option>HR</option>
+    <option>Юрист</option>
+    <option>Прошивка</option>
+  </select>
+</div>
+
+<!-- ══ СТРАНИЦА: СПРАВОЧНИК ══ -->
+<div class="page active" id="pageRef">
+  <div class="wrap">
+    <div id="refContent">
+      <div class="ref-welcome">
+        <h2>Справочник SLA</h2>
+        <p>Выберите ваш отдел выше — увидите свои стандарты и то, что можно ожидать от других.</p>
+        <div class="hint">↑ выберите отдел в панели</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ СТРАНИЦА: ОПРОС ══ -->
+<div class="page" id="pageSvy">
+  <div class="wrap">
+
+    <!-- Шаг A: выбор оцениваемого отдела -->
+    <div class="svy-step active" id="svyA">
+      <div id="svyAContent">
+        <div class="survey-welcome">
+          <h2>Квартальная оценка SLA</h2>
+          <p>Выберите ваш отдел выше, затем выберите отдел для оценки.</p>
+          <div class="hint">↑ выберите отдел в панели</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Шаг B: вопросы -->
+    <div class="svy-step" id="svyB">
+      <button class="back-btn" onclick="goSvyA()">← Выбрать другой отдел</button>
+      <div class="eval-bar">
+        <div class="eval-info">
+          <div class="eval-lbl" id="evalFrom"></div>
+          <div class="eval-name" id="evalTo"></div>
+        </div>
+        <span class="sla-ref-link" onclick="setMode('ref')">📋 Открыть справочник SLA</span>
+      </div>
+      <div class="prog-wrap">
+        <div class="prog-top"><span>Прогресс</span><span id="progText"></span></div>
+        <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+      </div>
+      <div id="qContainer"></div>
+      <button class="submit-btn" id="submitBtn" onclick="submitEval()" disabled>Отправить оценку →</button>
+    </div>
+
+    <!-- Шаг C: итог -->
+    <div class="svy-step" id="svyC">
+      <div class="done-card">
+        <div class="done-icon">✓</div>
+        <div class="done-title" id="doneTitle"></div>
+        <div class="done-sub" id="doneSub"></div>
+        <div class="res-list" id="resList"></div>
+        <button class="another-btn" onclick="goSvyA()">Оценить ещё один отдел →</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const SLA_DATA = {"ОРКС (Продажи РФ / ТП РФ)": [{"product": "Продажи продукта (сбыт)", "items": [{"function": "Анализ рынка", "responsible": "РОП", "customer": "Совет директоров", "metric": "Доля рынка ( %, рубли, штуки ) к концу 2026г 20% рынка, 55 000 шт(основная линейка)"}, {"function": "Продажи", "responsible": "РОП", "customer": "", "metric": "Объем продаж по сегментам, рубли, штуки в соответствии с планом (Отчеты BI)"}, {"function": "Аналитика", "responsible": "РОП", "customer": "", "metric": "Активная клиентская база. (количество, средний чек, количество сделок)\nРезультат за 2025г (1С) 373 акт.клиент, 212 199 руб, 1795 шт"}, {"function": "Автоматизация продаж", "responsible": "РОП", "customer": "", "metric": "Прирост новой АКБ (количество, > 10 новых клиентов в месяц)"}, {"function": "Обеспечить оборачиваемость продукции", "responsible": "Менеджеры ОП", "customer": "Производство", "metric": "Не более 30 дней на складе"}, {"function": "Предоставить уточненный план продаж на период (месяц, квартал)", "responsible": "РОП", "customer": "Производство", "metric": "Количество по версиям приборов, шт. до 21-го числа текущего месяца"}, {"function": "Ознакомиться с новой номенклатурой", "responsible": "Менеджеры ОП", "customer": "Производство", "metric": "1 рабочий день"}, {"function": "Обеспечание графика платежей (дебиторов)", "responsible": "Менеджеры ОП", "customer": "Бухгалтерия", "metric": "Дебиторка, не более 5% от выручки, руб.\nНе более 30 суток."}]}, {"product": "Продвижение продукта", "items": [{"function": "Участие в выставках, мероприятиях", "responsible": "Менеджеры ОП", "customer": "Маркетинг", "metric": "> 20 лидов/чел, заведенных в СРМ Битрикс с привязкой к событию"}, {"function": "Обработка лидов с мероприятий или по рекламе", "responsible": "Менедеры ОП", "customer": "Маркетинг", "metric": "1 рабочий день"}]}, {"product": "Клиентский сервис (техподдержка)", "items": [{"function": "Обработка обращений в ТП", "responsible": "Назначенный Инженер ТП", "customer": "Клиенты", "metric": "Количество обращений в ТП по категориям, % выполненных обращений > 85%\nNPS (Удовлетворенность, 95% ПОС и НОС)\nSLA1 - 1 час\nSLA2 - 4 часа"}, {"function": "Автоматизация ТП", "responsible": "", "customer": "Совет директоров", "metric": "Количество правильных ответов бота, 75%"}]}, {"product": "Тестирование и верификация прошивок/Конфигуратора", "items": [{"function": "- Тестирование с точки зрения клиента.\n- Выявление багов до выпуска релиза", "responsible": "Назначенный Инженер ТП", "customer": "Разработчики", "metric": "Тестирование в течение <= 3 рабочих дней.\nОтчет о результатах тестирования"}]}, {"product": "Тестирование прототипов новых устройств", "items": [{"function": "- Тестирование с точки зрения клиента.\n- Выявление багов до выпуска релиза", "responsible": "Назначенный Инженер ТП", "customer": "Разработчики", "metric": "Тестирование в течение <= 3 рабочих дней.\nОтчет о результатах тестирования"}]}, {"product": "Тестирование новых интеграций посредством EL", "items": [{"function": "- Тестирование с точки зрения клиента.\n- Выявление багов до выпуска релиза", "responsible": "Назначенный Инженер ТП", "customer": "Продуктовая команда", "metric": "Тестирование в течение <= 3 рабочих дней.\nОтчет о результатах тестирования"}]}, {"product": "Сравнительное тестирование конкурентов", "items": [{"function": "- Тестирование функционала конкурентов.\n- Подготовка сравнительной таблицы.\n- Проведение обучения для менеджеров, маркетологов, инеженеров.", "responsible": "Назначенный Инженер ТП", "customer": "Продажи РФ", "metric": "Тестирование и обучение в течение <= 10 рабочих дней.\nОтчет о результатах тестирования"}]}, {"product": "Внутренний технический сервис", "items": [{"function": "- организация нового рабочего места\n - настройка принтера\n - Настройка доступа в интернет, VPN\n - настройка удаленного доступа к РМ\n - установка ПО", "responsible": "Назначенный Инженер ТП", "customer": "Все отделы", "metric": "ПРИОРИТЕТ обработка внешних \n\nКоличество обращений в ТП, % выполненных обращений > 95%\nВремя выполнения заявки в зависисмости от срочности (часов, срок/срочность указывается в заявке)\nNPS (Удовлетворенность, 97% ПОС)\n\n- задача принята до 1 раб дня (отметка в ПФ)\n - организация нового рабочего места - 1 раб.день при наличии ПК или комплектующих для ПК (за 1 раб день до выхода новичка)\n - настройка принтера - <= 2 раб.часа (офис),  \n - Восстановление/настройка доступа в интернет, VPN <= 2 раб.часа (офис)\n - настройка удаленного доступа к Раб.месту <= 2 раб.часа (офис)\n - установка нетипового ПО <= 2 раб.часа (офис)\n\nПроизводство, если удаленно, то сроки аналогичные. Если требуется выезд, то длительность выполнения - 1 раб.день, дата выезда согласуется с РО\nЗадача от смежных отделов ставится не менее, чем за 3 раб дней до выхода новичка."}]}], "Бухгалтерия": [{"product": "Кадровый учет и расчет заработной платы", "items": [{"function": "Изменение персональных данных (фамилия, адрес, паспорт, телефон)", "responsible": "Все сотрудники", "customer": "Бухгалтер по расчету ЗП", "metric": "Не позднее следующего рабочего дня после изменения данных"}, {"function": "Прием", "responsible": "HR", "customer": "Бухгалтер по расчету ЗП", "metric": "HR создают задачу в ПФ не менее, чем за 1 рабочий день"}, {"function": "Перевод", "responsible": "HR", "customer": "Бухгалтер по расчету ЗП", "metric": "HR создают задачу в ПФ не менее, чем за 3 рабочих дня"}, {"function": "Увольнение", "responsible": "HR", "customer": "Бухгалтер по расчету ЗП", "metric": "HR создают задачу в ПФ не менее, чем за 3 рабочих дня"}, {"function": "Договоры ГПХ", "responsible": "HR", "customer": "Бухгалтер по расчету ЗП", "metric": "HR предоставляют информацию для подготовки договора не менее, чем за 3 дня до даты заключения договора"}, {"function": "Отпуск очередной (ежегодный) оплачиваемый", "responsible": "Все сотрудники", "customer": "Бухгалтер по расчету ЗП", "metric": "Не менее, чем за 14 дней сотрудник направляет заявление на согласование через систему HRLink"}, {"function": "Отпуск без сохранения ЗП (за свой счет, личное время)", "responsible": "Все сотрудники", "customer": "Бухгалтер по расчету ЗП", "metric": "Не менее, чем за 3 дня сотрудник направляет заявление через систему HRLink"}, {"function": "График отпусков", "responsible": "Руководители отделов", "customer": "Бухгалтер по расчету ЗП", "metric": "- Руководители отделов согласованный график отпусков по подразделению на следующий календарный год направляют бухгалтеру по заработной плате не позднее 30 ноября текущего года \n- Бухгалтер по заработной плате обеспечивает утверждение графика отпусков не позднее чем за две недели до начала календарного года"}, {"function": "Командировки", "responsible": "Все сотрудники", "customer": "Бухгалтер по расчету ЗП", "metric": "Сотрудник, направляющийся в командировку, ставит задачу в ПФ не менее, чем за 3 рабочих дня до начала командировки"}, {"function": "Инвалидность", "responsible": "Сотрудники-инвалиды", "customer": "Бухгалтер по расчету ЗП", "metric": "Справка МСЭ предоставляется не позднее 3-х рабочих дней с даты оформления инвалидности или при приеме на работу (если инвалидность уже оформлена)"}, {"function": "Заявление на изменение реквизитов для перечисления зарплаты/аванса", "responsible": "Все сотрудники", "customer": "Бухгалтер по расчету ЗП", "metric": "Сотрудник направляет заявление бухгалтеру по ЗП с приложением новых реквизитов не менее, чем за 14 дней до даты выплаты"}, {"function": "Справки по заработной плате (для оформления пособий, кредитов)", "responsible": "Все сотрудники", "customer": "Бухгалтер по расчету ЗП", "metric": "Сотрудник направляет заявление бухгалтеру по ЗП не менее, чем за 3 рабочих дня"}, {"function": "Данные по премиальной части", "responsible": "Руководители отделов", "customer": "Бухгалтер по расчету ЗП", "metric": "Руководители отделов направляют данные бухгалтеру по расчету ЗП не позднее 04 числа следующего месяца"}, {"function": "Табели учета рабочего времени", "responsible": "Производство (Сальгина)", "customer": "Бухгалтер по расчету ЗП", "metric": "не позднее 02 и 17 числа месяца"}, {"function": "BioTime", "responsible": "Все сотрудники офиса, производства", "customer": "Бухгалтер по расчету ЗП", "metric": "Все сотрудники отмечают свое рабочее время через BioTime и отслеживают ежедневно корректность данных самостоятельно через установленное приложение на телефоне. В случае пропуска отметки прихода/ухода сотрудники сообщают об этом бухгалтеру по ЗП не позднее 1 рабочего дня с факта пропуска"}]}, {"product": "Казначейство, ВЭД", "items": [{"function": "Заявки на оплату (текущие платежи по РФ)", "responsible": "Бухгалтер по казначейству и ВЭД", "customer": "Инициатор платежа", "metric": "-Инициатор платежа оформляет заявку во FB не менее, чем за 1 рабочий день до даты платежа\n- Бухгалтер по казначейству и ВЭД обеспечивает своевременную подготовку платежных поручений и оплату счетов для бесперебойной деятельности Компании"}, {"function": "Валютные переводы", "responsible": "Бухгалтер по казначейству и ВЭД", "customer": "ВЭД", "metric": "-Инициатор платежа оформляет заявку во FB не менее, чем за 3 рабочих дня до даты платежа\n- Бухгалтер по казначейству и ВЭД обеспечивает своевременную подготовку платежных поручений для бесперебойной деятельности Компании, отсутсиве замечаний со стороны валютного контроля"}, {"function": "Заявление о ввозе товаров и уплате косвенных налогов с отметкой об уплате налога (покупатели ЕАЭС)", "responsible": "Отдел продаж (Бельтикова, Лемешова)", "customer": "Главный бухгалтер", "metric": "ЕЖЕМЕСЯЧНО:\n-бухгалтерия формирует список заявлений (не позднее 05 числа)\n- отдел продаж работает с покупателями по списку и предоставляет сканы документов в бухгалтерию не позднее 20-го числа"}, {"function": "Постановка на учет валютных контрактов", "responsible": "Бухгалтер по казначейству и ВЭД", "customer": "ВЭД", "metric": "Отдел ВЭД направляет информацию и документы бухгалтеру не менее, чем за 1 рабочий день до постановки контракта на учет"}, {"function": "Стат формы (экспорт ЕАЭС)", "responsible": "Бухгалтер по казначейству и ВЭД", "customer": "ВЭД", "metric": "-ВЭД направляет данные не позднее 5-го числа следующего месяца (задача в ПФ)\n- Бухгалтер по казначейству и ВЭД подает стат формы в срок не позднее 10 рабочих дней месяца, следующего за отчетным"}]}, {"product": "Бухгалтерский, налоговый учет", "items": [{"function": "Расчеты с покупателями", "responsible": "Отдел продаж", "customer": "Бухгалтерия", "metric": "Ежемесячная сверка незакрытых заказов клиентов, дебиторской и кредиторской задолженности до 10 числа следующего месяца\nРезультат: достоверная информация о задолженности"}, {"function": "Расчеты с поставщиками", "responsible": "Отдел закупа", "customer": "Бухгалтерия", "metric": "Ежемесячная сверка незакрытых заказов поставщикам, дебиторской и кредиторской задолженности до 10 числа следующего месяца\nРезультат: достоверная информация о задолженности"}, {"function": "Инвентаризация", "responsible": "Склад ГП, производство, бухгалтерия", "customer": "Бухгалтерия\nГенеральный директор", "metric": "Обязательное проведение инвентаризации по законодательству: при смене МОЛ и перед составлением годовой отчетности.  По требованию ГД: проведение инвентаризации - 2 раза в год (ЛНА, учетная политика), в остальных случаях - по запросу"}, {"function": "Авансовые отчеты (командировка)", "responsible": "Все сотрудники", "customer": "Бухгалтер по расчету ЗП", "metric": "* Сотрудник сдает в бухгалтерию авансовый отчет и документы не позднее 3-х рабочих дней по возвращении из командировки\n* Бухгалтер по ЗП проверяет отчет в течении 3-х рабочих дней после предоставления отчета с документами, запрашивает недостающие документы в случае необходимости. После предоставления всех необходимых документов авансовый отчет в течение 3-х рабочих дней утверждается Генеральным директором, затем не позднее 2-х рабочих дней сотруднику возмещается перерасход (при наличии)"}, {"function": "Авансовые отчеты (прочее)", "responsible": "Все сотрудники", "customer": "Бухгалтер по казначейству и ВЭД", "metric": "*Сотрудник сдает в бухгалтерию авансовый отчет и документы не позднее 3-х рабочих дней по истечении срока, на который были выданы денежные средства\n* Бухгалтер по казначейству и ВЭД проверяет отчет в течении 3-х рабочих дней после предоставления отчета с документами, запрашивает недостающие документы в случае необходимости. После предоставления всех необходимых документов авансовый отчет в течение 3-х рабочих дней утверждается Генеральным директором, затем не позднее 2-х рабочих дней сотруднику возмещается перерасход (при наличии)"}, {"function": "Подготовка данных для проведения аудита и сдачи отчетности TAI LU TEK (HK) LIMITED", "responsible": "ВЭД, бухгалтерия", "customer": "Главный бухгалтер", "metric": "- БУХГАЛТЕРИЯ - подготовка таблицы (выгрузка из 1С) для передачи в ВЭД для сборка док-ов. - не позднее 15.02.(год следующий за отчетным)\n- ВЭД - подготовка пакета док-ов по таблице для передачи в бухгалтерию и аудиторам - не позднее 15.04.(год следующий за отчетным)"}, {"function": "Справки об отсутствии задолженности в бюджет для предоставления контрагентам", "responsible": "Главный бухгалтер", "customer": "Инициатор запроса", "metric": "- Инициатор направляет запрос на эл.почту ГБ не менее, чем за 10 рабочих дней до предполагаемого срока предоставления контрагенту\n- Главный бухгалтер в день поступления запроса от инициатора формирует и направляет запрос в ФНС по ЭДО, в день получения ответа от ФНС пересылает его инициатору запроса"}, {"function": "Подготовка сканов отчетности с отметкой о принятии ФНС для предоставления контрагентам", "responsible": "Главный бухгалтер", "customer": "Инициатор запроса", "metric": "- Инициатор направляет запрос на эл.почту ГБ не менее, чем за 2 рабочих дня до предполагаемого срока предоставления контрагенту\n- Главный бухгалтер не позднее 2-х рабочих дней с момента получения запроса формирует пакет документов и направляет его инициатору запроса"}, {"function": "Консультирование сотрудников по вопросам учета", "responsible": "Сотрудники бухгалтерии \n(по теме вопроса)", "customer": "Инициатор запроса", "metric": "по мере возникновения"}]}, {"product": "Управленческий учет", "items": [{"function": "БДДС (Cash flow)", "responsible": "Бухгалтер по казначейству и ВЭД", "customer": "Генеральный директор", "metric": "До 02 числа месяца, следующего за отчетным"}, {"function": "Управленческий баланс (Активы компании)", "responsible": "Главный бухгалтер", "customer": "Генеральный директор", "metric": "До 20 числа месяца, следующего за отчетным (2025 г.)\nДо 15 числа месяца, следующего за отчетным (2026 г.)"}, {"function": "БДР", "responsible": "Главный бухгалтер", "customer": "Генеральный директор", "metric": "До 20 числа месяца, следующего за отчетным (2025 г.)\nДо 15 числа месяца, следующего за отчетным (2026 г.)"}, {"function": "Бюджетирование", "responsible": "", "customer": "", "metric": ""}, {"function": "какой \"продукт\" бухгалтерия производит для других отделов? Здесь есть продукт для ГД, для других только требования ОТ бухгалтерии, а что другие отделы ожидают ОТ бухгалтерии?)", "responsible": "внесла изменения (выделены синим цветом)", "customer": "", "metric": "Работа бухгалтерии и качественный учет зависит от своевременного информирования бухгалтерии и предоставления документов, а также проработки алгоритмов до наступления события, а не после (как это сейчас на практике).\nЕсли все делается своевременно, то бухгалтерия обеспечивает:\n*своевременные расчеты с поставщиками/покупателями, бюджетом, по кредитам и займам\n* своевременную подготовку отчетности - во все адреса и уровни (отсутствие требований и доп интереса со стороны контролирующих органов)\n* достоверный бухгалтерский, налоговый и управленческий учет, которые позволяют видеть текущее финансовое состояние Компании и смотреть (принимать управленческие решения) на перспективу"}]}], "Производство": [{"product": "Управление производством", "items": [{"function": "Планирование запусков с учётом текущих потребностей и складских остатков:\n- Планирование работы участка ЛПМ\n- Планирование работы участка Сборки\n\nВыпуск устройств\n- Генерация спецификаций в 1С\n- Генерация спецификаций прототипов в 1С\n\nПоказатели:\n- Поддержание показателя MINMAX\n- Выведение показателей по оборачиваемости склада\n\nОптимизация работы участков:\n- Оптимизация работы участков сборки; корректировка процесса производства\n- Оптимизация работы ЛПМ; изменение программ; изменение трафаретов;", "responsible": "Гуреев, Коняев", "customer": "ОП", "metric": "1. Планирование линия сборка на сл.неделю - не позднее Четверга предыдущей недели (ДАННЫЕ ОТ ОП ДО 12.00 ЧЕТВЕРГ КАЖДОЙ НЕДЕЛИ)\n2. Генерация прибора в 1С - 1 р.д.\n3. Минмакс - не менее 80%\n4. Оборачиваемость ГП - срок хранения не более 1 мес.\n5. Оборачиваемость сырья - в рамках процесса логистики ABC\n6. Оформление заказа трафареты - 2 р.д."}]}, {"product": "Производство продукции", "items": [{"function": "Линия:\n- Работа ЛПМ\n- Работка селективной пайки\n- Работа участка тестирования после ЛПМ\n- Ручной монтаж. Устранение дефектов пайки или сборки\n\nСборка\n- Корпусирование\n- Тестирование\n- Прошивка, установка пломбы\n- Гравировка\n- Упаковка\n- Приемка, передача на ГП\n- Внутренний ремонт\n\nПроизводство спец.продукции\n\nПроизводство прототипов", "responsible": "Гуреев, Коняев, Сальгина", "customer": "ОП", "metric": "Метрики:\n1. Такт линии = такт сборки\n2. Такт сборки (целевой) - 1 устр.= 1 мин.\n\nСкорость производства(старые метрики):\nОБНОВИТЬ ДАННЫЕ НА СВЕЖИЕ ПОКАЗАТЕЛИ\n\n\nСтарые цифры:\n1. позиции из MIN MAX - до 1х недель с даты оплаты \n2. крупный проект (от 300шт) ИЛИ НЕ ММ - от 1х-2х недель с даты оплаты \n3. СПЕЦ (позиции НЕ из MIN MAX) - до 3х недель с даты оплаты\n4. Base Block v1.0.30_539EB3E5 Iridium - минимум срок 5 недель после оплаты (поступления денег)\n\nСрок производства прототипов:\n1. Не позднее 5 р.д.\n\nОтсутствие пересортицы, некорректных отправок, не полных комплектов:\n0 ошибок."}]}, {"product": "Бесперебойная работа производства", "items": [{"function": "- Обеспечение работоспособности линии ЛПМ\n- Обеспечение работоспособности всех участков сборки\n- Проведение ТО всех участков ЛПМ\n- Проведение ТО на участках сборки\n- Проведение ТО поддерживающих участков (компрессор, проводка)\n- Обеспечение пожарной безопасности\n- Организация приезда специалистов для диагностики и ремонта поломок\n- Организация обучений", "responsible": "Гуреев, Коняев, Сальгина", "customer": "ОП", "metric": "- ТО линия - согласно утвержденному регламенту (в зависимости от типа ТО и оборудования)\n- Контроль за проведением ТО, согласно обозначенному графику в регламентах осуществляет руководитель производство или лицо его замещающее"}]}, {"product": "Отгрузка готовой продукции", "items": [{"function": "- Выведение устройств на отгрузку \n- Проведение платежных поручений\n- Формирование распоряжения на отгрузку\n- Подготовка груза (проведение расходных ордеров)\n- Оформление бух. Документов\n\n- Возврат готовой продукции\n\nСледующие шаги по блоку отгрузки продукции отражены в ВЭД и Логистика, продукт \"Организация логистики РФ\"", "responsible": "Бухгалтер на пр-ве", "customer": "ОП", "metric": "1. 1. Скорость отгрузки (с момента поступления д.с. при наличии продукции)\nМетрика: <2 дня\n\nОтчет для просмотра отгрузок - Единый отчет оплаченные, но не отгруженные заказы: e1c://server/Server-1C/erp_test_2#e1cib/data/Справочник.ВариантыОтчетов?ref=8187005056b9c14311f004046740e421"}]}, {"product": "Внешний ремонт неисправной продукции", "items": [{"function": "- Прием и хранение ремонтных терминалов\n- Диагностика неисправного терминала\n- Замена комплектующих на неисправном терминале\n- Тестирование отремонтированного терминала\n- Подготовка и отгрузка ремонтных терминалов", "responsible": "Инженер по ремонту (Гатин)", "customer": "ОП", "metric": "1. Скорость ремонта:\n- не более 30 р.д. (если иное не учтено в договоре)\n- не более 14 р.д. для клиентов с особой пометкой в 1С\n- не менее 10 устройств починеных в день (Гатин)\n\n\nБлок выделен желтым, т.к. он на грани Логистика/Производство\n\nС момента поступления до 10 рабочих дней. (А.Тюрин)"}]}, {"product": "Маркетинг", "items": [{"function": "- Организация экскурсий для партнеров, гос.органов и др.", "responsible": "Сальгина, Гуреев", "customer": "ОП/Маркетинг", "metric": "Метрики:\n- за неделю предупреждать о визите"}]}], "ВЭД": [{"product": "Планирование закупок", "items": [{"function": "- Анализ складских остатков,\n- Расчет оптимального размера заказа, страхового запаса, точки оформления заказа\n- Расчет обеспечения плана закупок по периодам\n- Выведение и внесение в 1С плановых цен на компоненты", "responsible": "отдел ВЭД и логистики (Гуреев)", "customer": "ГД, Производство, ОП", "metric": "1. Укомплектованность плана продаж \nМетрики:\n100% - следующий месяц за текущим\n\n\n2. Поддержание целевого уровня запасов по категориям A/B/C\nКатегория А - 1177843 USD\nКатегория B - 127612USD\nКатегория С - 36073 USD \n\nНорма страхового запаса в месяцах\nА - 4\nB - 2,5\nC - 1,5\n\n3. Обеспечение возможности закупа необходимых компонентов\nМетрика в данном случае идет обшая по логистике (финансовая, транспортная):\n- отсутствие сбоев в поставках и дефицита сырья \n\n4. Снижение уровня запасов \nМетрики:\n1. Снижение до целевого уровня (п.2) - 10% в квартал (метрика актуальна пока не достигнем целевой уровень)\n2. Реализация неликвида  500тыс.руб. - квартал\nСейчас прилипнуть сложнее, мы по каждому ключевому компоненту по 2 контракта на поставки имеем минимум."}]}, {"product": "Обеспечение производства сырьем и материалами", "items": [{"function": "- Организация хранения ТМЦ в рамках 5С и бережливого производства. Сквозная нумерация, состыковка с базой 1С\n- Приемка товаров от поставщиков, проведение входного визуального контроля\n- Проведение инвентаризации по складам\n- Комплектование линии поверхностного монтажа\n- Комплектование прототипов, выведение дефицита\n- Комплектование участка сборки\n- Открытие/закрытие заказов на производство\n- Учет ТМЦ комплектация/производство; контроль сброса; контроль остатков сырья\n- Внесение ИС, корректировка спецификаций\n- Организация тестирование компонентов и устройств Линия/сборка\n- Списание комплектующих, оформление приказов на списание, аналитка по списанию", "responsible": "отдел ВЭД и логистики (Гущина, Гуреев)", "customer": "Производство/Бухгалтерия", "metric": "Метрики:\n1. Хранение сырья по 5С (да/нет)\n2. Примка сырья - до 2 р.д. \nПотому что курьерские привозят зачастую грузы после 15, а коль-во поставок по импорту мы сократили до макс.2ух в месяц для экономии на логистике. Следовательно приходит разом очень много сырья. Если это пассив, то принять и сделать входной контроль невозможно физически день в день.\n3. Инвентаризация - 2 раз в год; срок выполнение - 2 рабочих дня\n4. Комплектование сборка/линия, недопущение простоев (да/нет)\n5. Организация тестирования сырья после прихода - до 2 р.д.\nбыстрее не выйдет, т.к. надо подстроиться под запайку на линии"}]}, {"product": "Закупка сырья РФ/Импорт", "items": [{"function": "- Подбор поставщиков по релевантным критериям\n- Проведение торгов по заданным товарным позициям\n- Размещение заказа по проектным ценам\n- Обеспечение производственной линии сырьем\n- Обеспечение спец. комплектов сырья под запросы клиента\n- Проведение планирования закупок, закупки комплектующих, организации логистики таким образом, чтобы не возникало проблем с комплектующими\n- Закупка спец. комплектов для заказов клиента (РФ/Китай) для поставки на склады (РФ/ГК)\n\nПодбор и поиск аналогов компонентов на рынке:\n- Поиск и подбор аналогов текущих компонентов для снижения себестоимости\n- Мониторинг EOL компонентов; раннее прогнозирование снятия с пр-ва, контроль остатков\n- Комплектование прототипов, просчет новых устройств, всевозможные калькуляции\n\nВнутренние закупки для отделов:\n- Обработка заявок в планфикс, проработка наиболее конкуретной среды", "responsible": "отдел ВЭД и логистики", "customer": "ГД, Производство, ОП/ОР", "metric": "1. Снижение себестоимости по линейке (за расчет берем Минмакс). \nЗакупка в рамках плановых цен на компоненты. Плановую цену на компонент берем из статистики предыдущих периодов и анализа рынка.\nМетрики:\n- не менее 3% в среднем в полугодие\nДа. Выводим с-сть на все позиции от минмакса и смотрим общую динамику. При подсчете динамики справедливым будет сделать \"вес\" по позиции, исходя из ее объема в минмаксе.\n\n\n2. Закупка только у авторизованных дистрибьюторов\nМетрики:\n- не более 10% закупа со свободного рынка, остальное - плановые/проекты\n\n3. Отсутствие простоев производственной линии из-за дефицита сырья\n\n4. Метрики по спец. комплектующим:\n- спец.шнуры - до 1,5 мес\n- спец.корпуса, антенны, наклейки, паспорта - до 1,5 мес.\nДанные на основе фактических поставок спец. сырья\n\n5. Метрика по внутренним закупкам (офис/прво)\n- 1 неделя\nЭто же в среднем и с учетом логистики. Как правило заказывают всякую мелочь с озона."}]}, {"product": "Организация логистики НЕ РФ", "items": [{"function": "Импорт:\n- Поиск и выбор РФ поставщиков (ТК) для экспорта/импорта\n- Проведение торгов по заданным направлениям и требованиям перевозки\n- Подбор графика отгрузок под консолидацию грузов с соблюдением ввозного коэфцициента (не более 0,5% Логистика)\n- Обеспечение возможности поставки ввиду санционного давления (выстраивание финансовых и логистических маршрутов)\n- Подбор кодов ТНВЭД\n- Оформление разрешительных документов для ввоза (ДС, СС, РЧЦ, ФСБ, РКН и прочие сертификаты)\n- Самостоятельное таможенное декларирование товаров\n- Подсчет таможенных платежежей, налогов и пошлин, контроль наличия средств на ЕЛС\n- Поиск новых путей поставок, контроль актуальности соблюдения законодательства; актуализация схем работы\n\nЭкспорт\n- Оформление разрешительных документов (УРФУ, ФСТЭК, ТПП)\n- Просчет стоимости логистики, подбор оптимального маршрута следования\n- Организация логистики экспорт до ГК/ОАЭ/прямая отправка\n- Таможенное оформление экспорта\n- Организация соблюдения требований по отгрузке/поставке\n- Организация отгрузки товаров конечному клиенту\n- Организация учета товаров на складе в ГК\n- Организация соблюдения требваний по отгрузке до конечного клиента", "responsible": "отдел ВЭД и логистики", "customer": "ОП/Производство", "metric": "Метрики:\n1. Поставщик подобран по обозначенным критериям (срок реализации - не более недели) \n(Поставщик услуг является международной компанией; Стоимость услуг поставщика ниже средней по рынку; Гибкая система оплаты (отсрочка, аванс); Прозрачная система выставления счетов за услуги; Возможность подключения ЭДО; страховое покрытие)\n\n2. Ввозной кэф при импорте не превышает 5%. Целевой - 2%\n\n3. Метрики для импортной сделки: \n- Консолидация в Китае ( ~9(Китай) и ~22(ГК) числа для вывоза товаров)\n- Доставка АВИА - 1,5 недели до склада в Перми (включая ТО при отсутствии запросов с таможни)\n- Доставка АВТО/ЖД/МОРЕ - до 1,5 месяца до склада в Перми (включая ТО при отсутствии запросов с таможни)\n- Оформление разрешительных док-ов (к моменту ТО все док-ты должны быть готовы)\nЗависит от док-ов, но ключевое, чтобы груз не стоял на границе. Простой на границе отражается в счете за СВХ, этот показатель считываемый.\n- Таможенное оформление - 1 день (при отсутствии запросов с таможни)\n\n4. Метрики для экспортной поставки:\n- Оформление разрешительных документов:\nФСТЭК(УРФУ) - 2 дня\nТПП СТ-1 - 2 дня\nТаможенная декларация - 1 день\nНотификация ФСБ - до 1,5 месяца (при принятии заявки с 1 раза)\nДекларация соответствия - 1 неделя\nПросчет стоимости - в течение дня; 1-2 дня (если направление новое)\n\n- Скорость доставки:\nдо ГК/ОАЭ - 1 неделя (с момента готовности груза на складе)\nГК/OAЭ-клиент 1 неделя (с момента прибытия груза на склад в ГК/ОАЭ)"}]}, {"product": "Организация логистики РФ", "items": [{"function": "- Поиск и выбор лучших поставщиков логистических услуг\n- Торги с поставщиками логистических услуг\n- Проведение аудита и среза по поставщикам логистических услуг\n- Отгрузка заказов клиентам РФ\n- Сбор информации от клиентов/менеджеров ОП\n- Внедрение улучшений в процесс, автоматизация процесса", "responsible": "отдел ВЭД и логистики (Яркова)", "customer": "ОП", "metric": "1. Скорость отгрузки (с момента поступления д.с. при наличии продукции)\nМетрика: <2 дня\n\n2. Отсутствие сбоев в процессе (отгруза за наш счет там где не должна быть за наш)\nМетрика: <2 раза/мес."}]}, {"product": "Организация процесса ремонта (логистика)", "items": [{"function": "- Заключение договоров на ремонт с клиентами\n- Приемка устройств от клиентов, занесение в базу в 1С для передачи на участок ремонта\n- Выставление счетов за ремонт\n- Аналитика по статистике ремонта\n- Оперативное реагирование на вопросы заказчиков\n- Приоритезация задач по ремонту для инженера по ремонту", "responsible": "отдел ВЭД и логистики (Яркова)", "customer": "ОП", "metric": "1. Скорость ремонта:\n- не более 30 р.д. (если иное не учтено в договоре)\n- не более 14 р.д. для клиентов с особой пометкой в 1С\n- не менее 10 устройств починеных в день (Гатин)\n\n\nБлок выделен желтым, т.к. он на грани Логистика/Производство\n\nС момента поступления до 10 рабочих дней. (А.Тюрин)"}]}, {"product": "Соблюдение документооборота в компании", "items": [{"function": "для Бухгалтерия:\n- Передача в бухгалтерию информации по подаче СПД, СВО, Стат. форм, ДТ\n- Корректное формирование заказов, счетов и прочих док-ов в 1С, флексби и других системах\n- Составление инструкций, консультирование по вопросам ВЭД\n- Составление описаний схем оплаты; ввоза\n- Выведение калькуляций, плановых прогнозных цен, себестоимости\n\nдля Юридический отдел:\n- Работа только по процессу; согласование договоров, доп.соглашений, спецификаций и др.документов во Флексби\n- Составление шаблонов форм и договоров для ВЭД-сделок\n- Оперативное информирование о наступивших или потенциальных штрафах, нарушений законодательства; спорных ситуаций\n- Составление рекламаций для согласования с юристом", "responsible": "отдел ВЭД и логистики (Хлистунова, Сусленкова)", "customer": "Бухгалтерия/Юрист", "metric": "1. НОЛЬ штрафов по ВК, СПД, Стат-формам и другим аспектам законодательства\n Внесение данных до 01 числа месяца следующего за отчетным\n\nДанные вносятся https://gsky.planfix.ru/project/1108/planner/58502\n\nСведения для подачи статформ, отдел ВЭД ежемесячно заполняет excel-таблицу \"Отгрузки ЕАЭС\", размещенную на общем диске: Z:\\ВЭД."}]}, {"product": "Организация возможности международнодных оплат", "items": [{"function": "- Мониторинг актуальных условий и возможностей для проведения зарубежных оплат (импорт)\n- Мониторинг актуальных условий и возможностей для зачисления зарубежных оплат (экспорт)\n- Поиск агентов, проработка условий и новых финансовых инструментов для проведения оплат (агентские схемы, крипто, взаимозачеты, работа с 3-ми лицами)\n- Контроль работы текущих счетов: Paypal, Payoneer, Jiangsu, др.платежные системы\n- Проведение оплат: Paypal, Payoneer \n- Организация зачисления валютной выручки в РФ с иностранных дочерних компаний", "responsible": "отдел ВЭД и логистики (Гуреев)", "customer": "Бухгалтерия/Юрист", "metric": "Метрики:\n1. Наличие возможностей для оплаты сырья с иностранных счетов (да/нет)\n2. Наличие возможностей для зачисления валютной экспортной выручки (да/нет)\n3. Оплата импорт, комиссия не более 2%\n4. Зачисление экспорт, комиссия не более 2%"}]}, {"product": "Организация функционирования деятельности иностранных юр.лиц", "items": [{"function": "- Поддержание состояния функционирования компании TaiLuTek:\nответы на запросы аудиторов, банков, платежных систем.\n- ведение таблиц учета (Payoneer, Bank, Paypal, \"чемодан\"; весь импорт/экспорт; Bank of Jiangsu; логистика) - передача всех данных в бухгалтерию\n- Сбор документов для аудиторской и налоговой отчетности\n- Законное (ГК/РФ) ведение документов по всем сделкам", "responsible": "отдел ВЭД и логистики (Гуреев, Хлистунова, Сусленкова)", "customer": "Бухгалтерия/Юрист", "metric": "1. Наличие рабочего инструмента для оплат с Tailutek (да/нет)\n2. 0 штрафов по ВК и другим гос.органам\n3. Подготовка и проверка док-ов по аудиту ТЛТ:\n- БУХГАЛТЕРИЯ - подготовка таблицы (выгрузка из 1С) для передачи в ВЭД для сборка док-ов. - не позднее 15.02.(год следующий за отчетным)\n- ВЭД - подготовка пакета док-ов по таблице для передачи в бухгалтерию и аудиторам - не позднее 15.04.(год следующий за отчетным)"}]}, {"product": "Автоматизация, ускорение, сокращение процессов", "items": [{"function": "- Разработка печатных форм, таблиц, писем, отчетов и справочников по товарам\n- Корректировка процессов по продуктам отдела ВЭД и Логистики для увеличения скорости работы", "responsible": "отдел ВЭД и логистики (Хлистунова, Сусленкова, Гуреев)", "customer": "Производство, ОП, Бухгалтерия", "metric": "1. Интеграция с внешними поставщиками услуг (Контур), ТК\n2. Сокращенее времени на операционных задачах\n3. Минимизация ошибок в отличие от ручного оформления\n\nМожно, в целом, обозначить и кайдзеном"}]}, {"product": "Участие в стратегических проектах компании; проектное управление", "items": [{"function": "- Включение в реестры, перечни, сертифицированные списки (719,818, итд)\n- Оформление пакетов документов для получения субсидий, грантов, льготных заемных средств\n- Оформление бизнес-поездок, организация приемки за рубежом; прочие нестандартные ВЭД вопросы", "responsible": "отдел ВЭД и логистики (Гуреев)", "customer": "ГД, ОП, Бухгалтерия, Юрист", "metric": "Метрики:\n1. Актуальность реестров и сертификатов (да/нет)\n2. Гранты получаем, льготные займы получаем - в плановый срок\n\nМожно делать запрос \"помогаторам\" и брать выданный ими срок на реализацию за номинальный. От него отталкиваться."}]}, {"product": "Модернизация производства", "items": [{"function": "- Проработка поставок оборудования\n- Подбор оборудования, получение лучших цен/условий\n- Организация логистики\n- Организация ПНР", "responsible": "отдел ВЭД и логистики (Гуреев)", "customer": "Производство", "metric": "Метрики:\n1. подбор - до 3х недель\n2. оплата - 1 неделя\n3. Пр-во (в рамках договора)\n4. Логистика - 1,5 месяца\n5. ПНР - 1 неделя"}]}], "Продажи Экспорт": [{"product": "План подтвержденных заказов на 1 месяц", "items": [{"function": "Корректировка плана пр-ва с учетом подтвержденных заказов", "responsible": "РОП отдела", "customer": "Производство", "metric": "Наличие информации до 25 ого числа текущего месяца, для планирования работы линии."}]}, {"product": "Согласованный план сборки на след. неделю", "items": [{"function": "Корректировка плана сборки на следующую неделю в зависимости от срочности и приоритетов", "responsible": "РОП отдела", "customer": "", "metric": "Предоставленная информация до 12:00 каждого четверга текущей недели, на след. неделю."}]}, {"product": "План производства по номенклатуре на 3 месяца и более.", "items": [{"function": "План производства в 1С, корректировка до 21 ого числа тек месяца.", "responsible": "РОП отдела", "customer": "ВЭД", "metric": "Прогнозные данные в 1С, не позднее 1 месяца до начала периода"}]}, {"product": "План валютной выручки", "items": [{"function": "Внесение данных о подтвержденных заказах и сроках поступлений", "responsible": "РОП отдела", "customer": "Бухгалтерия", "metric": "До 25 ого числа текущего месяца внесение данных в раздел планирование"}]}, {"product": "Договоры и иные соглашения", "items": [{"function": "Предоставление договорной документации во Flexby, Planfix", "responsible": "РОП отдела", "customer": "Юр. Отдел", "metric": "Постановка задач в планфикс и обечпечение полной информации для принятия решения. Оперативная ОС в течение 1 раб дня."}]}, {"product": "Аналитика по странам,\nЛокализация продукта", "items": [{"function": "Сбор данных и ОС от клиентов, сбор лидов и аналитика источников", "responsible": "РОП отдела", "customer": "Маркетинг", "metric": "Отзывы 1 раз в 2 недели\nЛиды по каналам (с выставки 20 шт) \nSQL (30)"}]}, {"product": "План выездных мероприятий/ вебинаров", "items": [{"function": "Оформление запроса на проработку выставки или подготовку вебинара, тех. интенсива", "responsible": "РОП отдела", "customer": "", "metric": "оформленая задача не менее чем за 30 дней до даты проведения с поставленной целью и полной сопроводительной документацией."}]}, {"product": "Запрос на продвижение продукта, его представление рынку", "items": [{"function": "Постановка задачи в планфикс на подготовку и оформление материалов согласно ТЗ", "responsible": "РОП отдела", "customer": "", "metric": "Подготовленное ТЗ и согласованный алгоритм действий. ОС в течение 1 раб дня."}]}, {"product": "Запрос на доработку или разработку", "items": [{"function": "Предоставление ТЗ на разработку/доработку под запросы рынка", "responsible": "отдел экспорта/проектных инженеров", "customer": "R&D", "metric": "Поставленное ТЗ согласно форме в ПланФикс, ОС в течение 1 раб дня. Наличие ответсвенного по проекту."}]}, {"product": "Проекты на коммерческую или бесплатную проработку", "items": [{"function": "Поиск и внесение новых проектов по внедрению терминалов и реализацию решений заказчиков", "responsible": "отдел экспорта", "customer": "Проектный отдел", "metric": "наличие проекта в Битрикс. ОС от менеджеров в течение 1 раб дня.  Отсутствие запросов без созданного проекта."}]}, {"product": "Профили компетенций и планы обучения сотрудников", "items": [{"function": "Поддержание в актуальном виде КК и ИПР отдела. Формирование в виде документа для HR", "responsible": "РОП отдела", "customer": "HR отдел", "metric": "Наличие карты компетенций и ИПР на каждого члена команды\n-Менеджер отдела продаж\n-Проектный инженер\n-Страший проектный инженер\n-Руководитель отдела\nПоддержание актуальных данных (ежеквартально)\n\nИПР - до 4 раб дней после ПР\n1 срез - Май-Июнь\n2 срез - Окт-Ноя\n  Карта Комп - актуализация Январь"}]}, {"product": "Заявка на поиск специалиста", "items": [{"function": "Заполненная заявка и описание вакансии в Хантфлоу", "responsible": "РОП отдела", "customer": "", "metric": "1 раб дн."}]}, {"product": "Обратная связь от команды", "items": [{"function": "Проведение 1 to 1 и ПР", "responsible": "РОП отдела", "customer": "", "metric": "Внесение данных в таблицу руководителей (ежемесячно) \nпрезентация ПР за 3 раб. дня до даты проведения (раз в 6 мес)\n1 To 1 -  в течение 2ух часов после встречи"}]}, {"product": "KPI отчетность по отделу экспорта и проектному отделу.", "items": [{"function": "В ежемесячном формате предоставление отчета, доп информации. Формирование и представлении стратегии развития и шагов для реализации.", "responsible": "РОП отдела", "customer": "Руководство", "metric": "Выручка и маржинальность по рынкам, Кол-во реализованных приборов, \nКол-во реализованных проектов, \nвыручка по проектам. \nDelta по кол-ву клиентов, проектов, терминалов.\nдо 1 числа месяца след за отчетным"}]}], "Маркетинг": [{"product": "Лидогенерация за счет участия компании в мероприятиях (профильные выставки, форумы, конференции и пр.)", "items": [{"function": "- Изучение информации о мероприятиях, общение с организаторами\n- Обсуждение целесообразности участия с ОП\n- Подготовка материалов для участия ОП (презентации и пр. возможности для получения лидов)\n- Сбор ОС от ОП по колчиеству и качеству лидов\n- Выступление в качестве спикеров на отраслевых мероприятиях / вебинарах", "responsible": "Ксения Н,\nЕкатерина С", "customer": "Продажи РФ\nЭкспорт", "metric": ">15 выставок и мероприятий/год ( 10 РФ / 5 экспорт)"}]}, {"product": "Развитие партнерского маркетинга\nCross-marketing", "items": [{"function": "- Развитие и анализ Партнерской программы\n- Участие в мероприятиях партнеров", "responsible": "Ксения Н,\nЕкатерина С", "customer": "Продажи РФ", "metric": "> 50 участников ПП\n> 5 партнерских мероприятий с нашим участием / год"}, {"function": "- Развитие и анализ Партнерской программы\n- Взаимные публикации и прочие маркетинговые активности", "responsible": "Ксения Н,\nЕкатерина С", "customer": "Продажи РФ", "metric": "> 50 участников ПП \n> 10 совместных публикаций с партнерами / год\n> 30% конверсия в переход на сайт или на канал с каждой публикации на ресурсах партнера"}]}, {"product": "Профессиональная премия телематических решений GALILEOSKY TELEMATICS AWARDS 2026", "items": [{"function": "- Организация мероприятия и продвижение", "responsible": "Ксения Н,\nЕкатерина С", "customer": "Продажи РФ", "metric": "> 30 кейсов в 2026\n> 150 участников церемонии\n> 10 публикаций в СМИ \n> 5 активностей с победителями"}]}, {"product": "Подготовка маркетинговых материалов", "items": [{"function": "- Печатная раздатка\n- Презентации", "responsible": "Ксения Н,\nЕкатерина С", "customer": "Продажи РФ\nЭкспорт", "metric": ""}]}, {"product": "Экспретное позиционирование компании", "items": [{"function": "- Проведение вебинаров\n- Подготовка и распространение экспертного контента на внешних ресурсах", "responsible": "Ксения Н,\nЕкатерина С", "customer": "Продажи РФ\nЭкспорт\nТП", "metric": ">7 выступлений/год (5 РФ / 2 экспорт) \n>20 публикаций на внешних ресурсах/год\n>70% конверсия из регистраций на вебинар"}]}, {"product": "Публикация материалов о компании в СМИ / блог на Habr", "items": [{"function": "- Упаковка инфоповодов и распространение в СМИ и на профильных площадках\n- Поиск интересных кейсов для публикации", "responsible": "Ксения Н", "customer": "Продажи РФ", "metric": "> 2 публикаций в федеральных / отраслевых СМИ / мес"}]}, {"product": "Привлечение и расширение аудитории в каналах компании (SMM)", "items": [{"function": "- Наполнение качественным и эффективным контентом\n- Реклама и прочие инструменты продвижения", "responsible": "Ксения Н", "customer": "Продажи РФ\nЭкспорт", "metric": "+ 500 подписчиков в тг / год\n + 30 подписчиков в Вотсап / год"}]}, {"product": "Digital-маркетинг", "items": [{"function": "- Поддержка и внедрение улучшений на сайтах\n- SEO-продвижение: повышение в поисковой выдаче, статьи, увеличение органического трафика и т.д.", "responsible": "Екатерина С", "customer": "Продажи РФ\nТП", "metric": "> 8000 органический трафик в мес / РФ\n100% клиентов - пользователи ЛК \nОС от пользователей"}]}, {"product": "Email-маркетинг", "items": [{"function": "- Запуск триггерных сценариев\n- Регулярные дайджесты для подписчиков\n- Анонсы об участии в выставках", "responsible": "Ксения Н,\nЕкатерина С", "customer": "Продажи РФ\nЭкспорт", "metric": "> 20% OR \n> 3% CTR\n> 7000 подписчиков рассылки"}]}, {"product": "Видео контент", "items": [{"function": "- Видео\n- Shorts", "responsible": "Екатерина С", "customer": "", "metric": "> 40 видео / год\n> 400 shorts / год\n разбить по неделям"}]}, {"product": "Конфигуратор, маркетплейс, курсы", "items": [{"function": "- Сопровождение работы с маркетплейсом алгоритмов\n- Анонсы о выходе новых прошивок \n- Сопровождение работы сервиса с курсами", "responsible": "Ксения Н,\nЕкатерина С", "customer": "Прошивка\nТП", "metric": "< 2 дней срок решения вопроса по маркетплейсу\n< 1 дня публикация анонса от прошивки\n< 2 дней на решение проблемы с курсами"}]}, {"product": "Исследования", "items": [{"function": "- Интервью и кастдев\n- NPS\n- Аналитика, предложение рекомендаций и тестирование гипотез\n- Тайный покупатель", "responsible": "Екатерина С", "customer": "Продажи РФ", "metric": "> 3 исследований / год\n> 70% индекс NPS\n> 20 гипотез протестировано / год\n\nдетализировать\nпосле каждого исслнжедования гипотезы (каждый квартал)"}]}, {"product": "Мерч", "items": [{"function": "- Поиск идей\n- Заказ \n- Продвижение ценности лимитированных коллекций\n- Обновление лендинга с мерчом", "responsible": "Екатерина С", "customer": "", "metric": "> 80% положительной ОС от сотрудников"}]}], "HR": [{"product": "Рекрутинг", "items": [{"function": "Согласование заявки на подбор JD GS (требования, бюджет, предварительные сроки)", "responsible": "РО (рекрутер - помощь)", "customer": "HR", "metric": "- Руководители заполняют требования  до 1 раб дня\n- После этого согласование с ГД до 1 раб дня (JD GS, приоритет вакансии)"}, {"function": "Составление мэпинга вакансии, занесение вакансии в отчетные таблицы", "responsible": "Сорсер/HRG", "customer": "", "metric": "до 1 рабочего дня"}, {"function": "Размещение вакансии", "responsible": "Сорсер", "customer": "", "metric": "- Первая до 1 рабочего дня после согласования заявки генеральным директором и РО\n- Далее в разных источниках ( 5 размещений на 1 вакансию за все время поиска)"}, {"function": "Анализ рынка", "responsible": "Сорсер", "customer": "", "metric": "До 1 раб дня - вак 1 приоритета\nдо 2 раб дней - вак 2 приоритета"}, {"function": "Планирование/согласование реалистичных сроков подбора на основании первых резюме, наших нормативов и аналитики рынка с РО\nЕсли необходимо, то корректировка требований", "responsible": "Рекрутер/РО", "customer": "РО", "metric": "вакансия 1 приоритета:\n- до 2х рабочих дней\nвакансия 2 приоритета:\n- до 4х дней"}, {"function": "Поиск и отбор кандидатов", "responsible": "Сорсер/Рекрутер", "customer": "РО", "metric": "первая подборка резюме:\n- вакансия 1 приоритета до 2 х дней\n- вакансия 2 приоритета до 4 дней\n \nпервые кандидаты предоставляются\nдо 7 раб дней (после HR синка)"}, {"function": "Планирование воронки (HR опережающие)", "responsible": "Сорсер/Рекрутер", "customer": "", "metric": "до 1 раб дня после утвержденных требований"}, {"function": "ОС по представленным кандидатам", "responsible": "РО", "customer": "HR", "metric": "до 1 рабочего дня"}, {"function": "ОС по выполненному ТЗ", "responsible": "РО", "customer": "HR", "metric": "до 2х рабочих дней"}, {"function": "ОС после собеседований", "responsible": "РО", "customer": "HR", "metric": "- если принимает решение 1 человек - до 2 часов после собеседования\n- если решение принимает команда - до 1 раб дня после собеседования"}, {"function": "Запрос рекомендаций/проверка СБ при необходимости", "responsible": "Рекрутер", "customer": "", "metric": "до 2х рабочих дней (ТОЛЬКО в устном диалоге)"}, {"function": "Подготовка и согласование оффера с РО (задачи, оплата, KPI)", "responsible": "Условия оффера (задачи, оплата, KPI) - РО\n\nПодготовка и согласование оффера - рекрутер -/РО", "customer": "HR\n\n\n\nРО", "metric": "- до 17.00 текущего дня\n\n\n\n- до конца  раб дня"}, {"function": "Отправка оффера/допродажа вакансии", "responsible": "Рекрутер", "customer": "", "metric": "до 1 рабочего дня"}, {"function": "Подготовка плана адаптации\n\nПрикрепление плана адаптации в инд портфолио сотрудника (в ПФ ФИ сотрудника/инд.портфолио)", "responsible": "РО", "customer": "РО", "metric": "до 2х дней после принятия оффера"}, {"function": "Подготовка чек-листа адаптации", "responsible": "Рекрутер", "customer": "", "metric": "за 1 день до выхода"}, {"function": "Занесение актулаьной информации по закрытию вакансии в HR опережающие для аналитики HR отдела", "responsible": "Рекрутер", "customer": "", "metric": "до 1 дня после принятия оффера кандидатом"}, {"function": "Заявка на организацию рабочего места в ТП (со списком необходимых программ)", "responsible": "HR", "customer": "Техническая поддержка", "metric": "- в офисе не ранее, чем за 24 часа до выхода\n\n- на производстве не ранее, чем за 48 часов до выхода"}, {"function": "Организация рабочего места для новичка в офисе (ПК, оборудование, предустановленный рабочий стол, доступы)", "responsible": "Техническая поддержка", "customer": "HR, РО заказчика", "metric": "- задача принята до 1 раб дня (отметка в ПФ)\n\n- ПК, оборудование, доступы, предустановленный рабочий стол! до 1 раб дня до выхода новичка при наличии оборудования (проверено инженером ТП, все работает)\n\n- ПК, оборудование, доступы, предустановленный рабочий стол! при закупе оборудования по согласованию (зависит от сроков закупа оборудования)"}, {"function": "Организация рабочего места для новичка на производстве (ПК, оборудование, предустановленный рабочий стол, доступы)", "responsible": "Техническая поддержка", "customer": "HR, РО заказчика", "metric": "- если комп в сети, до 1 раб дня до выхода новичка\n\n- если нет комп или нужно переставить (уточнять у спец производства, не инженер ТП) - нужен выезд инженера ТП - выезд согласовывается с РО в день создания заявки на выход новичка (не позднее 3х дней до выхода новичка)"}]}, {"product": "Онбординг", "items": [{"function": "Встреча новичка/экскурсия/общие правила/знакомство с командой", "responsible": "Рекрутер/РО", "customer": "РО", "metric": "в день выхода"}, {"function": "Подключение к рабочему ПК", "responsible": "Инженер ТП", "customer": "HR", "metric": "до 1 часа после выхода"}, {"function": "Заявка на подключение специфических программ, о которых не было известно ранее", "responsible": "Инженер ТП", "customer": "HR", "metric": "до 2х часов"}, {"function": "Ориентировка новичка в первоочередных задачах", "responsible": "РО", "customer": "HR", "metric": "до 2х часов после выхода"}, {"function": "Встреча по итогам 1 дня", "responsible": "Рекрутер/РО", "customer": "HR/отдел заказчик", "metric": "конец 1 раб дня- до 11.00 2 раб дня"}, {"function": "Встреча по итогам недели", "responsible": "Рекрутер/РО", "customer": "HR/отдел заказчик", "metric": "последний день 1 недели - до 12.00 первого дня 2й недели"}, {"function": "Предварительная оценка результатов каждой недели первого месяца по четким критериям\n \nПрикрепление результатов в инд портфолио сотрудника (в ПФ ФИ сотрудника/инд.портфолио)", "responsible": "РО", "customer": "HR", "metric": "до 2х часов после встречи по итогам недели"}, {"function": "Предварительная оценка по итогам 1,2,3 месяцев с четкими критериями  10тибалльной шкалой по ключевым навыкам\n\nПрикрепление результатов в инд портфолио сотрудника (в ПФ ФИ сотрудника/инд.портфолио)", "responsible": "РО (рекрутер - помощь)", "customer": "HR", "metric": "за 1 день до встречи"}, {"function": "Встреча по итогам 1,2,3 месяцев работы", "responsible": "Рекрутер/сотрудник/РО", "customer": "HR/отдел заказчик", "metric": "за 3-4 рабочих дня до наступления"}, {"function": "Занесение результатов в Инд портфолио сотрудника (по итогам 1,2,3 мес)", "responsible": "HR", "customer": "РО", "metric": "до 2х часов после встречи"}, {"function": "Сообщение Бухгалтеру и Администратору о прохождении ИС", "responsible": "Рекрутер", "customer": "Бухгалтерия, Администратор", "metric": "до 2х часов после встречи"}, {"function": "Добавление в программы бенефитов после ИС", "responsible": "Администратор", "customer": "HR", "metric": "до 1 рабочего дня"}, {"function": "Изменение ЗП", "responsible": "Бухгалтер по ЗП", "customer": "Бухгалтерия", "metric": "до 1 рабочего дня"}]}, {"product": "Управление эфф-ю. \nОценка.", "items": [{"function": "Презентация к PR", "responsible": "Сотрудник за презентацию\n\nРО за понимание процесса сотрудником, за сроки", "customer": "HR, РО", "metric": "за 3 дня до PR"}, {"function": "Опрос РО и коллег об оцениваемом коллеге", "responsible": "Администратор - за отправку и напоминание\nРО - за ответы свои и за понимание процессов своими сотрудниками, за сроки\nКоллеги - за ответы, за сроки", "customer": "HR, РО", "metric": "- Отправка опроса администратором за 14 дней до PR\n- заполнение опроса РО и коллегами до 2 раб дней после получения ссылки"}, {"function": "Результаты опросов и презентацию прикрепить в инд портфолио, тегнуть РО", "responsible": "Администратор", "customer": "РО", "metric": "опросы - за 7 дней\nпрезентацию - за 1-2 дня до PR"}, {"function": "Фиксация результатов по установленной форме в инд портфолио сотрудника + запрос на изменения условий оплаты, если есть после PR", "responsible": "РО", "customer": "HR, РО, Бухгалтерия, ГД", "metric": "до 2 часов после PR"}, {"function": "Составление ИПР", "responsible": "Сотрудник/РО", "customer": "HR, РО", "metric": "до 4 дней после PR"}, {"function": "Критические точки отслеживания движения по ИПР:\n- встреча\n- фиксация результатов", "responsible": "РО", "customer": "HR, РО", "metric": "- встреча 1 раз в 1-2 месяца во время One to One?\n- фиксация результатов до 2х часов после встречи\n\nРО - ссылка на актуальный ИПР лежит в Планфиксе в задаче \"Инд портфолио ФИ сотрудника\"\nРО - встречи по движению в ИПР\nСотрудник - ежемесячно появляются отметки о выполнении каких-то пунктов из ИПР с актуальной датой выполнения"}, {"function": "Внешняя оценка по запросу", "responsible": "HR", "customer": "РО", "metric": "индивидуальное согласование сроков с РО"}, {"function": "Разработка КК\nОценка по КК\nКорректировка КК", "responsible": "РО (HR помощь)", "customer": "HR, РО", "metric": "Разрабока - индивидуальное согласование сроков\nОценка - 1 раз в год\nКорректировка - не реже 1р/год"}]}, {"product": "Обучение\nи \nразвитие", "items": [{"function": "Заявка на обучение от РО с обоснованием пользы для компании в ПФ (внешняя заявка)", "responsible": "РО", "customer": "HR", "metric": "при необходимости"}, {"function": "Согласование обучения с ГД", "responsible": "НR", "customer": "РО", "metric": "- до 7 дней при устном согласовании с ГД\n- до 2 дней при согласовании через ПФ"}, {"function": "Организация обучения", "responsible": "НR", "customer": "РО", "metric": "сроки обсуждаются индивидуально"}]}, {"product": "Культура\nКоммуникации", "items": [{"function": "Ответ на запросы HR", "responsible": "РО", "customer": "HR", "metric": "- отметка о том, что задача принята в работу - до 1 раб дня\n- обозначение реалистичных сроков выполнения, если есть отклонения от установленных в задаче - до 1 раб дня\n- перенесение сроков, если снова невозможно выполнить в срок - до 1 раб дня до окончания срока выполнения"}]}, {"product": "Управление \nрисками", "items": [{"function": "Риск увольнения со стороны сотрудника:\n\nСообщение о возможных рисках ухода и о дальнейшей стратегии:\n- удержания\n- расставания (расстаемся, сроки, нужна ли отработка, как минимизируем риски, план передачи дел)", "responsible": "РО", "customer": "HR", "metric": "при появлении рисков:\n- средний, высокий - до 30 мин после получения информации"}, {"function": "Реализация стратегии:\n- удержания\n\n- расставания", "responsible": "HR, РО", "customer": "РО", "metric": "- срочная - до 1 раб дня\n- не срочная - план работ до 3 раб дней"}, {"function": "Риск увольнения со стороны компании:\n\nСообщение о плохих результатах работы сотрудника", "responsible": "РО, ГД", "customer": "HR", "metric": "в день появления рисков до конца раб дня"}, {"function": "Встреча сотрудник/РО/HR", "responsible": "HR, РО", "customer": "РО, ГД", "metric": "web: до 1 раб дня\nбэк офис: до 3х раб дней"}, {"function": "Разработка PIP", "responsible": "HR, РО", "customer": "РО, ГД", "metric": "до 1 раб дня после встречи"}, {"function": "Контроль выполнения", "responsible": "HR, РО", "customer": "РО, ГД", "metric": "в зависимости от условий PIP мониторинг еженедельный или ежемесячный (до 2х мес)"}]}], "Юрист": [{"product": "Согласование договора (Flexbby), хранение оригиналов договоров", "items": [{"function": "Согласование договора, доп. соглашения/составление протокола разногласий", "responsible": "Сартакова А.", "customer": "все", "metric": "общ - 3 р.д., срочн - 1 р.д. В случае направления документа на доработку (запроса информации) срок согласования продляется на время доработки Заказчиком. Хранение оригиналов договоров - постоянно."}]}, {"product": "Составление  (разработка) документа (Planfix, эл. почта)", "items": [{"function": "Разработка проекта документа: договор, соглашение, письмо, претензия, ответ на обращение, корпоративный документ и др.", "responsible": "Сартакова А.", "customer": "все", "metric": "Указанный Заказчиком в задаче Planfix срок.                               В случае  отсутствия указания срока в задаче - по согласованию с Заказчиком"}]}, {"product": "Письменная консультация (Planfix, эл. почта, Discord)", "items": [{"function": "правовое заключение по вопросу Заказчика", "responsible": "Сартакова А.", "customer": "все", "metric": "Указанный Заказчиком в задаче Planfix, эл. почта, Discord срок."}]}, {"product": "Сдача отчетности Сколково", "items": [{"function": "Контроль заполнения формы отчетности заинтересованными подразделениями", "responsible": "Сартакова А.", "customer": "бухгалтерия, Экспорт ОП, ВЭД, КС ОП", "metric": "Задача по предоставлению данных для отчета ставится Юристом в Planfix исполнителям (бухгалтерия, экспорт ОП, ВЭД, КС ОП) за 5 рабочих дней до даты открытия формы отчета со сроком предоставления данных - 3 рабочих дня до даты закрытия формы отчета."}]}, {"product": "Оформление доверенности", "items": [{"function": "Составление проекта доверенности (бумажная)", "responsible": "Сартакова А.", "customer": "все", "metric": "2 р.д."}]}, {"product": "Претензионно-исковая работа", "items": [{"function": "Составление претензии, ответа на претензию, искового заявления; представление интересов компании в судебных органах", "responsible": "Сартакова А.", "customer": "все", "metric": "составление документа - 5 р.д. с даты предоставления Заказчиком пакета документов и необходимой информации. Минимизация убытков компании."}]}, {"product": "Взаимодействие с гос. органами", "items": [{"function": "Переписка, ответы на запросы, обращения, представление интересов компании в гос. Органах", "responsible": "Сартакова А.", "customer": "все", "metric": "Предоставление документов, ответов, писем в сроки, предусмотренные обращениями гос. органов. В случае если мы являемся инициаторами обращения - 3 р.д. с момента предоставления заинтересованным подразделением полного пакета документов и информации."}]}, {"product": "РИД", "items": [{"function": "- поддержание в силе имеющихся РИД (контроль сроков, оплат, продление сертификатов, аккредитаций и пр.),                                    - регистрация новых РИД (ПО, ТЗ), разработка схемы роялти              - мониторинг возможностей по РИД", "responsible": "Сартакова А.", "customer": "КС ТП, Экспорт ТП, КС ОП", "metric": "недопущение истечения сроков,                                         в части мониторинга возможностей - ежеквартально (системная работа)"}]}, {"product": "Вопросы собственности недвижимости", "items": [{"function": "- взаимодействие с УК,                      - взаимодействие с арендаторами оформление/продление договоров аренды, переговоры и переписка с арендаторами                 - мониторинг вариантов покупки помещений в здании БЦ", "responsible": "Сартакова А.", "customer": "бухгалтерия, руководство", "metric": "Соблюдение интересов собственников помещений, получение прибыли от аренды помещений, срок - постоянно, в рабочем порядке.                                                                                   В части мониторинга вариантов покупки помещений - ежемесячно"}]}, {"product": "Земельные вопросы", "items": [{"function": "Земельное право, снятие обременений, контроль обременений, переговоры с МРСК, Госорганами и т.д", "responsible": "Сартакова А.", "customer": "руководство", "metric": "соблюдение интересов собственника ЗУ - в рабочем порядке с установленными Заказчиком в задаче сроками"}]}, {"product": "Вопросы трудового права", "items": [{"function": "Вопросы трудового права, участие в оформлении дисциплинарных взысканий, оформление проблемных увольнений.", "responsible": "Сартакова А.", "customer": "руководство, HR", "metric": "соблюдение интересов работодателя - в рабочем порядке с установленными Заказчиком в задаче сроками"}]}, {"product": "Задачи, инициированные юридическим отделом (Planfix)", "items": [{"function": "Предоставление юристу информации и документов, необходимых для качественного выполнения функций юр. сопровождения компании", "responsible": "Сартакова А.", "customer": "все", "metric": "соблюдение адресатом запроса (участниками процесса) сроков предоставления информации и документов, указанных в задаче Planfix"}]}, {"product": "оформление и актуализация ЛНА компании", "items": [{"function": "Актуализация ЛНА, продление (в случае истечения сроков)", "responsible": "Сартакова А.", "customer": "руководство", "metric": "Недопущение истечения сроков ЛНА, противоречие содержания ЛНА законодательству РФ. Проверка на актуальность - ежегодно"}]}, {"product": "Аудит процесса ЛНА по персональным данным", "items": [{"function": "Актуализация документации по обработке и защите ПнД, хранение оригиналов ЛНА по ПнД", "responsible": "Сартакова А.", "customer": "юрист", "metric": "Недопущение противоречия содержания ЛНА законодательству РФ. Срок - постоянно, в рабочем порядке"}]}], "Прошивка": [{"product": "Выпуск прошивок и Конфигуратора", "items": [{"function": "- Подготовка информации по выпуску для сайта (прошивка/Конфигуратор)\n- Подготовка информации о новом функционале для ТП и Маркетинга", "responsible": "Иванова", "customer": "Техническая поддержка\nМаркетинг", "metric": "Актуальна информация на сайте по выпуску в течении 1 дня\nПередача информации по новому функционалу (Время выполнения: ≤ 3 рабочих дней)"}]}, {"product": "Интеграция новых доработок", "items": [{"function": "- Реализация доработок по запросу клиентов\n- Реализация доработок по стратегии развития продукта", "responsible": "Прошивка/Конфигуратор", "customer": "Экспорт\nОтдел продаж РФ", "metric": "Качество: ≤ 2 багов на релиз, \nКачество: 0 критических багов\n100% совместимость и поддержка легаси\nВыполнение в срок обозначенный клиентом"}]}, {"product": "Разработка интеграции алгоритма EL", "items": [{"function": "- Разработка новой интеграции прибора посредством EL", "responsible": "Продуктовая команда", "customer": "Проектные инженеры\nТехническая поддержка", "metric": "Время рассмотрения заявки в течении 1 раб дня после ее поступления\nВремя предоставления информации на оценку трудозатрат: ≤ 1 рабочих дня (при наличии всей информации)\nфакт. трудозатрат ≤ оценка трудозатрат\n≥ 97% заявок закреплены за исполнителем\nРеализация в срок согл. акта."}]}, {"product": "Исправление багов", "items": [{"function": "- Устранение багов, выявленных у клиентов", "responsible": "Отдел R&D", "customer": "Проектные инженеры\nТехническая поддержка", "metric": "Время отклика: ≤ 1 часа\nВремя предоставления решения: ≤ 24 часов для критических багов\nКачество: 0 критических багов после исправления"}]}, {"product": "Сборка спешелов под конкретных клиентов", "items": [{"function": "- Собрать прошивку по запросу клиента для тестирования", "responsible": "Макаров\nКучевасов", "customer": "Экспорт\nОтдел продаж РФ\nТехническая поддержка", "metric": "Время отклика: ≤ 2 часа"}]}, {"product": "Тестирование и верификация прошивок/Конфигуратора", "items": [{"function": "- Передача информации для тестирования в ТП", "responsible": "Прошивка/Конфигуратор", "customer": "Проектные инженеры\nТехническая поддержка", "metric": "Предоставление информации для тестирования в ТП ≤ 8 раб часов после сборки проекта"}]}, {"product": "Тестирование прототипов новых устройств / компонентов (замен, аналогов)", "items": [{"function": "- Проверка технической документации\n- Функциональное тестирование образцов (напаеных или на оснаске)\n- Внутренее тестирование прототипа устройства", "responsible": "Поломских\nКоняев\nТорган", "customer": "ВЭД", "metric": "Время проверки ТД: ≤ 2 раб дней\nФункц. тест: ≤ 5 раб дней\nВнутр. тест: ≤ 3 раб дней\n\nОС соответствует требованиям:\n\n - Микросхема N нам не подходит по температурному диапазону исходя из даташита,\n - Микросхема G нам не подходит, т.к. на запаянном образце не прошла испытания в холодильной камере,\n - Микросхема M нам не подходит, т.к при испытаниях на устройстве в собранном виде были проблемы с ... и с....."}]}, {"product": "Разработка и обновление софт решений для производства", "items": [{"function": "- Решение вопросов по гравировке/финалке\n- Доработка в тестере/прошивке под задачи производства\n- Выкатка изменений прошивки/тестера\n- (подумать как называть перепрошивку приборов)\n- Качество программного и документального ресурса на производство", "responsible": "Иванова\nМакаров\nКучевасов\nПоломских", "customer": "Производство", "metric": "Время отклика: ≤ 15 минут\nВремя выполнения: ≤ 2 рабочих дней\nКачество: ≤ 2 обращений по вопросам софта в месяц\nКачетсво передоваемой информации: 0 ошибок"}]}, {"product": "Документация/информация по основному продукту", "items": [{"function": "- Составление документации по продукту (Время выполнения: ≤ 3 рабочих дней)\n- Передача информации для обновления на сайте (Время выполнения: ≤ 3 рабочих дней)\n- Ответы на обращения ТП Discord (Время отклика: ≤ 1 раб дня / Качество: ≥ 95% закрытых обращений в месяц)\n- Ответы по алгоритмам EasyLogic (Время отклика: ≤ 1 раб дня)", "responsible": "Отдел R&D", "customer": "Техническая поддержка\nПроектные инженеры", "metric": "- Составление документации по продукту (Время выполнения: ≤ 3 рабочих дней)\n- Передача информации для обновления на сайте (Время выполнения: ≤ 3 рабочих дней)\n- Ответы на обращения ТП Discord (Время отклика: ≤ 2 часов / Качество: ≥ 95% закрытых обращений в месяц)\n- Ответы по алгоритмам EasyLogic (Время отклика: ≤ 3 часов)"}]}, {"product": "Подбор кандидатов", "items": [{"function": "- Ответ по кандидату\n- План стажировки / ИС", "responsible": "Иванова", "customer": "HR", "metric": "Время отклика ответа по кондидату: ≤ 24 часов\nВремя выполнение плана: < 3 дней"}]}, {"product": "Ключевые метрики для отслеживания в команде:", "items": [{"function": "1. Доработки, которые можно оценить в проданных приборах.\n2. Соотношение затраченного времени: доработки к багам.\n3. Соотношение план/факт выполненных задач.", "responsible": "", "customer": "", "metric": ""}]}]};
+const MATRIX   = {"Производство": {"ОРКС (Продажи РФ / ТП РФ)": [{"fn": "Обеспечить оборачиваемость продукции", "metric": "Не более 30 дней на складе", "product": "Продажи продукта (сбыт)"}, {"fn": "Предоставить уточненный план продаж на период (месяц, квартал)", "metric": "Количество по версиям приборов, шт. до 21-го числа текущего месяца", "product": "Продажи продукта (сбыт)"}, {"fn": "Ознакомиться с новой номенклатурой", "metric": "1 рабочий день", "product": "Продажи продукта (сбыт)"}], "ВЭД": [{"fn": "- Анализ складских остатков, - Расчет оптимального размера заказа, страхового запаса, точки оформления заказа - Расчет обеспечения плана закупок по пе", "metric": "1. Укомплектованность плана продаж", "product": "Планирование закупок"}, {"fn": "- Подбор поставщиков по релевантным критериям - Проведение торгов по заданным товарным позициям - Размещение заказа по проектным ценам - Обеспечение п", "metric": "1. Снижение себестоимости по линейке (за расчет берем Минмакс).", "product": "Закупка сырья РФ/Импорт"}, {"fn": "- Разработка печатных форм, таблиц, писем, отчетов и справочников по товарам - Корректировка процессов по продуктам отдела ВЭД и Логистики для увеличе", "metric": "1. Интеграция с внешними поставщиками услуг (Контур), ТК", "product": "Автоматизация, ускорение, сокращение процессов"}, {"fn": "- Организация хранения ТМЦ в рамках 5С и бережливого производства. Сквозная нумерация, состыковка с базой 1С - Приемка товаров от поставщиков, проведе", "metric": "Метрики:", "product": "Обеспечение производства сырьем и материалами"}, {"fn": "Импорт: - Поиск и выбор РФ поставщиков (ТК) для экспорта/импорта - Проведение торгов по заданным направлениям и требованиям перевозки - Подбор графика", "metric": "Метрики:", "product": "Организация логистики НЕ РФ"}], "Продажи Экспорт": [{"fn": "Корректировка плана пр-ва с учетом подтвержденных заказов", "metric": "Наличие информации до 25 ого числа текущего месяца, для планирования работы линии.", "product": "План подтвержденных заказов на 1 месяц"}], "HR": [{"fn": "Планирование/согласование реалистичных сроков подбора на основании первых резюме, наших нормативов и аналитики рынка с РО Если необходимо, то корректи", "metric": "вакансия 1 приоритета:", "product": "Рекрутинг"}, {"fn": "Подготовка плана адаптации  Прикрепление плана адаптации в инд портфолио сотрудника (в ПФ ФИ сотрудника/инд.портфолио)", "metric": "до 2х дней после принятия оффера", "product": "Рекрутинг"}, {"fn": "Занесение результатов в Инд портфолио сотрудника (по итогам 1,2,3 мес)", "metric": "до 2х часов после встречи", "product": "Онбординг"}, {"fn": "Результаты опросов и презентацию прикрепить в инд портфолио, тегнуть РО", "metric": "опросы - за 7 дней", "product": "Управление эфф-ю. \nОценка."}, {"fn": "Согласование обучения с ГД", "metric": "- до 7 дней при устном согласовании с ГД", "product": "Обучение\nи \nразвитие"}], "Прошивка": [{"fn": "- Решение вопросов по гравировке/финалке - Доработка в тестере/прошивке под задачи производства - Выкатка изменений прошивки/тестера - (подумать как н", "metric": "Время отклика: ≤ 15 минут", "product": "Разработка и обновление софт решений для производства"}]}, "Бухгалтерия": {"ОРКС (Продажи РФ / ТП РФ)": [{"fn": "Обеспечание графика платежей (дебиторов)", "metric": "Дебиторка, не более 5% от выручки, руб.", "product": "Продажи продукта (сбыт)"}], "ВЭД": [{"fn": "для Бухгалтерия: - Передача в бухгалтерию информации по подаче СПД, СВО, Стат. форм, ДТ - Корректное формирование заказов, счетов и прочих док-ов в 1С", "metric": "1. НОЛЬ штрафов по ВК, СПД, Стат-формам и другим аспектам законодательства", "product": "Соблюдение документооборота в компании"}, {"fn": "- Поддержание состояния функционирования компании TaiLuTek: ответы на запросы аудиторов, банков, платежных систем. - ведение таблиц учета (Payoneer, B", "metric": "1. Наличие рабочего инструмента для оплат с Tailutek (да/нет)", "product": "Организация функционирования деятельности иностранных юр.лиц"}, {"fn": "- Разработка печатных форм, таблиц, писем, отчетов и справочников по товарам - Корректировка процессов по продуктам отдела ВЭД и Логистики для увеличе", "metric": "1. Интеграция с внешними поставщиками услуг (Контур), ТК", "product": "Автоматизация, ускорение, сокращение процессов"}, {"fn": "- Организация хранения ТМЦ в рамках 5С и бережливого производства. Сквозная нумерация, состыковка с базой 1С - Приемка товаров от поставщиков, проведе", "metric": "Метрики:", "product": "Обеспечение производства сырьем и материалами"}, {"fn": "- Мониторинг актуальных условий и возможностей для проведения зарубежных оплат (импорт) - Мониторинг актуальных условий и возможностей для зачисления ", "metric": "Метрики:", "product": "Организация возможности международнодных оплат"}], "Продажи Экспорт": [{"fn": "Внесение данных о подтвержденных заказах и сроках поступлений", "metric": "До 25 ого числа текущего месяца внесение данных в раздел планирование", "product": "План валютной выручки"}], "HR": [{"fn": "Сообщение Бухгалтеру и Администратору о прохождении ИС", "metric": "до 2х часов после встречи", "product": "Онбординг"}, {"fn": "Изменение ЗП", "metric": "до 1 рабочего дня", "product": "Онбординг"}, {"fn": "Фиксация результатов по установленной форме в инд портфолио сотрудника + запрос на изменения условий оплаты, если есть после PR", "metric": "до 2 часов после PR", "product": "Управление эфф-ю. \nОценка."}], "Юрист": [{"fn": "Контроль заполнения формы отчетности заинтересованными подразделениями", "metric": "Задача по предоставлению данных для отчета ставится Юристом в Planfix исполнителям (бухгалтерия, экспорт ОП, ВЭД, КС ОП) за 5 рабочих дней до даты открытия формы отчета со сроком п", "product": "Сдача отчетности Сколково"}, {"fn": "- взаимодействие с УК,                      - взаимодействие с арендаторами оформление/продление договоров аренды, переговоры и переписка с арендатора", "metric": "Соблюдение интересов собственников помещений, получение прибыли от аренды помещений, срок - постоянно, в рабочем порядке.                                                           ", "product": "Вопросы собственности недвижимости"}]}, "Маркетинг": {"ОРКС (Продажи РФ / ТП РФ)": [{"fn": "Участие в выставках, мероприятиях", "metric": "> 20 лидов/чел, заведенных в СРМ Битрикс с привязкой к событию", "product": "Продвижение продукта"}, {"fn": "Обработка лидов с мероприятий или по рекламе", "metric": "1 рабочий день", "product": "Продвижение продукта"}], "Производство": [{"fn": "- Организация экскурсий для партнеров, гос.органов и др.", "metric": "Метрики:", "product": "Маркетинг"}], "Продажи Экспорт": [{"fn": "Сбор данных и ОС от клиентов, сбор лидов и аналитика источников", "metric": "Отзывы 1 раз в 2 недели", "product": "Аналитика по странам,\nЛокализация продукта"}], "Прошивка": [{"fn": "- Подготовка информации по выпуску для сайта (прошивка/Конфигуратор) - Подготовка информации о новом функционале для ТП и Маркетинга", "metric": "Актуальна информация на сайте по выпуску в течении 1 дня", "product": "Выпуск прошивок и Конфигуратора"}]}, "ОРКС (Продажи РФ / ТП РФ)": {"Маркетинг": [{"fn": "- Развитие и анализ Партнерской программы - Участие в мероприятиях партнеров", "metric": "> 50 участников ПП", "product": "Развитие партнерского маркетинга\nCross-marketing"}, {"fn": "- Развитие и анализ Партнерской программы - Взаимные публикации и прочие маркетинговые активности", "metric": "> 50 участников ПП", "product": "Развитие партнерского маркетинга\nCross-marketing"}, {"fn": "- Организация мероприятия и продвижение", "metric": "> 30 кейсов в 2026", "product": "Профессиональная премия телематических решений GALILEOSKY TELEMATICS AWARDS 2026"}, {"fn": "- Упаковка инфоповодов и распространение в СМИ и на профильных площадках - Поиск интересных кейсов для публикации", "metric": "> 2 публикаций в федеральных / отраслевых СМИ / мес", "product": "Публикация материалов о компании в СМИ / блог на Habr"}, {"fn": "- Интервью и кастдев - NPS - Аналитика, предложение рекомендаций и тестирование гипотез - Тайный покупатель", "metric": "> 3 исследований / год", "product": "Исследования"}], "HR": [{"fn": "Планирование/согласование реалистичных сроков подбора на основании первых резюме, наших нормативов и аналитики рынка с РО Если необходимо, то корректи", "metric": "вакансия 1 приоритета:", "product": "Рекрутинг"}, {"fn": "Подготовка плана адаптации  Прикрепление плана адаптации в инд портфолио сотрудника (в ПФ ФИ сотрудника/инд.портфолио)", "metric": "до 2х дней после принятия оффера", "product": "Рекрутинг"}, {"fn": "Занесение результатов в Инд портфолио сотрудника (по итогам 1,2,3 мес)", "metric": "до 2х часов после встречи", "product": "Онбординг"}, {"fn": "Результаты опросов и презентацию прикрепить в инд портфолио, тегнуть РО", "metric": "опросы - за 7 дней", "product": "Управление эфф-ю. \nОценка."}, {"fn": "Согласование обучения с ГД", "metric": "- до 7 дней при устном согласовании с ГД", "product": "Обучение\nи \nразвитие"}]}, "Продажи Экспорт": {"ОРКС (Продажи РФ / ТП РФ)": [{"fn": "- Тестирование функционала конкурентов. - Подготовка сравнительной таблицы. - Проведение обучения для менеджеров, маркетологов, инеженеров.", "metric": "Тестирование и обучение в течение <= 10 рабочих дней.", "product": "Сравнительное тестирование конкурентов"}], "Маркетинг": [{"fn": "- Изучение информации о мероприятиях, общение с организаторами - Обсуждение целесообразности участия с ОП - Подготовка материалов для участия ОП (през", "metric": ">15 выставок и мероприятий/год ( 10 РФ / 5 экспорт)", "product": "Лидогенерация за счет участия компании в мероприятиях (профильные выставки, фору"}, {"fn": "- Развитие и анализ Партнерской программы - Участие в мероприятиях партнеров", "metric": "> 50 участников ПП", "product": "Развитие партнерского маркетинга\nCross-marketing"}, {"fn": "- Развитие и анализ Партнерской программы - Взаимные публикации и прочие маркетинговые активности", "metric": "> 50 участников ПП", "product": "Развитие партнерского маркетинга\nCross-marketing"}, {"fn": "- Организация мероприятия и продвижение", "metric": "> 30 кейсов в 2026", "product": "Профессиональная премия телематических решений GALILEOSKY TELEMATICS AWARDS 2026"}, {"fn": "- Проведение вебинаров - Подготовка и распространение экспертного контента на внешних ресурсах", "metric": ">7 выступлений/год (5 РФ / 2 экспорт)", "product": "Экспретное позиционирование компании"}], "HR": [{"fn": "Планирование/согласование реалистичных сроков подбора на основании первых резюме, наших нормативов и аналитики рынка с РО Если необходимо, то корректи", "metric": "вакансия 1 приоритета:", "product": "Рекрутинг"}, {"fn": "Подготовка плана адаптации  Прикрепление плана адаптации в инд портфолио сотрудника (в ПФ ФИ сотрудника/инд.портфолио)", "metric": "до 2х дней после принятия оффера", "product": "Рекрутинг"}, {"fn": "Занесение результатов в Инд портфолио сотрудника (по итогам 1,2,3 мес)", "metric": "до 2х часов после встречи", "product": "Онбординг"}, {"fn": "Результаты опросов и презентацию прикрепить в инд портфолио, тегнуть РО", "metric": "опросы - за 7 дней", "product": "Управление эфф-ю. \nОценка."}, {"fn": "Согласование обучения с ГД", "metric": "- до 7 дней при устном согласовании с ГД", "product": "Обучение\nи \nразвитие"}]}, "ВЭД": {"Бухгалтерия": [{"fn": "Валютные переводы", "metric": "-Инициатор платежа оформляет заявку во FB не менее, чем за 3 рабочих дня до даты платежа", "product": "Казначейство, ВЭД"}, {"fn": "Постановка на учет валютных контрактов", "metric": "Отдел ВЭД направляет информацию и документы бухгалтеру не менее, чем за 1 рабочий день до постановки контракта на учет", "product": "Казначейство, ВЭД"}, {"fn": "Стат формы (экспорт ЕАЭС)", "metric": "-ВЭД направляет данные не позднее 5-го числа следующего месяца (задача в ПФ)", "product": "Казначейство, ВЭД"}, {"fn": "Авансовые отчеты (прочее)", "metric": "*Сотрудник сдает в бухгалтерию авансовый отчет и документы не позднее 3-х рабочих дней по истечении срока, на который были выданы денежные средства", "product": "Бухгалтерский, налоговый учет"}], "Продажи Экспорт": [{"fn": "План производства в 1С, корректировка до 21 ого числа тек месяца.", "metric": "Прогнозные данные в 1С, не позднее 1 месяца до начала периода", "product": "План производства по номенклатуре на 3 месяца и более."}], "Юрист": [{"fn": "Контроль заполнения формы отчетности заинтересованными подразделениями", "metric": "Задача по предоставлению данных для отчета ставится Юристом в Planfix исполнителям (бухгалтерия, экспорт ОП, ВЭД, КС ОП) за 5 рабочих дней до даты открытия формы отчета со сроком п", "product": "Сдача отчетности Сколково"}], "Прошивка": [{"fn": "- Проверка технической документации - Функциональное тестирование образцов (напаеных или на оснаске) - Внутренее тестирование прототипа устройства", "metric": "Время проверки ТД: ≤ 2 раб дней", "product": "Тестирование прототипов новых устройств / компонентов (замен, аналогов)"}]}, "Юрист": {"ВЭД": [{"fn": "для Бухгалтерия: - Передача в бухгалтерию информации по подаче СПД, СВО, Стат. форм, ДТ - Корректное формирование заказов, счетов и прочих док-ов в 1С", "metric": "1. НОЛЬ штрафов по ВК, СПД, Стат-формам и другим аспектам законодательства", "product": "Соблюдение документооборота в компании"}, {"fn": "- Поддержание состояния функционирования компании TaiLuTek: ответы на запросы аудиторов, банков, платежных систем. - ведение таблиц учета (Payoneer, B", "metric": "1. Наличие рабочего инструмента для оплат с Tailutek (да/нет)", "product": "Организация функционирования деятельности иностранных юр.лиц"}, {"fn": "- Мониторинг актуальных условий и возможностей для проведения зарубежных оплат (импорт) - Мониторинг актуальных условий и возможностей для зачисления ", "metric": "Метрики:", "product": "Организация возможности международнодных оплат"}, {"fn": "- Включение в реестры, перечни, сертифицированные списки (719,818, итд) - Оформление пакетов документов для получения субсидий, грантов, льготных заем", "metric": "Метрики:", "product": "Участие в стратегических проектах компании; проектное управление"}]}, "HR": {"Продажи Экспорт": [{"fn": "Поддержание в актуальном виде КК и ИПР отдела. Формирование в виде документа для HR", "metric": "Наличие карты компетенций и ИПР на каждого члена команды", "product": "Профили компетенций и планы обучения сотрудников"}], "Юрист": [{"fn": "Вопросы трудового права, участие в оформлении дисциплинарных взысканий, оформление проблемных увольнений.", "metric": "соблюдение интересов работодателя - в рабочем порядке с установленными Заказчиком в задаче сроками", "product": "Вопросы трудового права"}], "Прошивка": [{"fn": "- Ответ по кандидату - План стажировки / ИС", "metric": "Время отклика ответа по кондидату: ≤ 24 часов", "product": "Подбор кандидатов"}]}, "Прошивка": {"Маркетинг": [{"fn": "- Сопровождение работы с маркетплейсом алгоритмов - Анонсы о выходе новых прошивок  - Сопровождение работы сервиса с курсами", "metric": "< 2 дней срок решения вопроса по маркетплейсу", "product": "Конфигуратор, маркетплейс, курсы"}], "HR": [{"fn": "Планирование/согласование реалистичных сроков подбора на основании первых резюме, наших нормативов и аналитики рынка с РО Если необходимо, то корректи", "metric": "вакансия 1 приоритета:", "product": "Рекрутинг"}, {"fn": "Подготовка плана адаптации  Прикрепление плана адаптации в инд портфолио сотрудника (в ПФ ФИ сотрудника/инд.портфолио)", "metric": "до 2х дней после принятия оффера", "product": "Рекрутинг"}, {"fn": "Занесение результатов в Инд портфолио сотрудника (по итогам 1,2,3 мес)", "metric": "до 2х часов после встречи", "product": "Онбординг"}, {"fn": "Результаты опросов и презентацию прикрепить в инд портфолио, тегнуть РО", "metric": "опросы - за 7 дней", "product": "Управление эфф-ю. \nОценка."}, {"fn": "Согласование обучения с ГД", "metric": "- до 7 дней при устном согласовании с ГД", "product": "Обучение\nи \nразвитие"}]}};
+const DEPTS    = ["ОРКС (Продажи РФ / ТП РФ)", "Бухгалтерия", "Производство", "ВЭД", "Продажи Экспорт", "Маркетинг", "HR", "Юрист", "Прошивка"];
+
+const FREQ = [
+  {id:"always", label:"Всегда соблюдалось",  cls:"f-always", dot:"d-green"},
+  {id:"usually",label:"Чаще да, чем нет",    cls:"f-usually",dot:"d-blue"},
+  {id:"half",   label:"Примерно 50/50",       cls:"f-half",   dot:"d-amber"},
+  {id:"rarely", label:"Чаще нет, чем да",     cls:"f-rarely", dot:"d-red"},
+  {id:"never",  label:"Не соблюдалось",       cls:"f-never",  dot:"d-red"},
+  {id:"na",     label:"Не взаимодействовали", cls:"f-na",     dot:"d-muted"},
+];
+const BARRIERS = [
+  "Нереалистичный стандарт — срок невозможно соблюсти",
+  "Нехватка ресурсов или людей",
+  "Наши запросы не приоритизируются",
+  "Нет чёткого процесса передачи информации",
+  "Сотрудники не знают о стандарте",
+  "Всё в порядке, нарушений не было",
+  "Другое",
+];
+
+let myDept = "";
+let targetDept = "";
+let answers = {};
+let allResults = [];
+let currentMode = "ref";
+let refTab = "mine";
+
+// QUARTER BADGE
+const now = new Date();
+document.getElementById("qbadge").textContent =
+  ["Q1","Q2","Q3","Q4"][Math.floor(now.getMonth()/3)] + " " + now.getFullYear();
+
+// ── ОБЩИЙ ВЫБОР ОТДЕЛА ──────────────────────────────────────
+function onDeptChange() {
+  myDept = document.getElementById("deptSel").value;
+  renderRef();
+  renderSvyA();
+}
+
+// ── ПЕРЕКЛЮЧЕНИЕ РЕЖИМА ─────────────────────────────────────
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById("mRef").classList.toggle("active", mode==="ref");
+  document.getElementById("mSvy").classList.toggle("active", mode==="svy");
+  document.getElementById("pageRef").classList.toggle("active", mode==="ref");
+  document.getElementById("pageSvy").classList.toggle("active", mode==="svy");
+}
+
+// ══════════════════════════════════════════════════════════════
+// СПРАВОЧНИК
+// ══════════════════════════════════════════════════════════════
+function renderRef() {
+  const el = document.getElementById("refContent");
+  if (!myDept) {
+    el.innerHTML = `<div class="ref-welcome"><h2>Справочник SLA</h2><p>Выберите ваш отдел выше — увидите свои стандарты и то, что можно ожидать от других.</p><div class="hint">↑ выберите отдел в панели</div></div>`;
+    return;
+  }
+  const searchVal = document.getElementById("refSearch")?.value?.toLowerCase() || "";
+  const tab = refTab;
+
+  let items = [];
+  Object.keys(SLA_DATA).forEach(dept => {
+    const isMine = dept === myDept;
+    if (tab === "mine" && !isMine) return;
+    if (tab === "them" && isMine) return;
+    SLA_DATA[dept].forEach(g => {
+      g.items.forEach(item => {
+        items.push({ dept, product: g.product, ...item });
+      });
+    });
+  });
+
+  if (searchVal) items = items.filter(r =>
+    (r.function+r.product+r.metric+r.responsible+r.customer+r.dept).toLowerCase().includes(searchVal)
+  );
+
+  const groups = {};
+  items.forEach(item => {
+    const key = tab==="them" ? item.dept+"  ·  "+item.product : item.product;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(item);
+  });
+
+  const total = items.length;
+  const statColor = tab==="mine" ? "var(--accent)" : "var(--green)";
+  const modeLabel = tab==="mine" ? "Мои обязательства" : "Что ожидать от других";
+
+  let html = `
+    <div class="ref-header">
+      <div class="ref-title">${modeLabel} · ${esc(myDept)}</div>
+      <div class="ref-sub">${tab==="mine"?"Нажмите на стандарт, чтобы увидеть детали":"Стандарты других отделов — нажмите чтобы раскрыть"}</div>
+    </div>
+    <div class="ref-tabs">
+      <button class="ref-tab ${tab==="mine"?"active":""}" onclick="setRefTab('mine')">Мои обязательства</button>
+      <button class="ref-tab ${tab==="them"?"active":""}" onclick="setRefTab('them')">Что ожидать от других</button>
+    </div>
+    <input class="search-inp" id="refSearch" placeholder="Поиск по функции, сроку, ответственному…" value="${esc(searchVal)}" oninput="renderRef()">`;
+
+  if (items.length === 0) {
+    html += `<div class="empty-msg">Ничего не найдено</div>`;
+  } else {
+    let idx = 0;
+    Object.entries(groups).forEach(([key, cards]) => {
+      html += `<div><div class="group-title">${esc(key)}</div>`;
+      cards.forEach(item => {
+        const id = "rc-"+idx++;
+        const fn = esc((item.function||"").replace(/\n/g," ").trim());
+        const resp = esc((item.responsible||"").replace(/\n/g," ").trim());
+        const cust = esc((item.customer||"").replace(/\n/g," ").trim());
+        const metric = esc((item.metric||"").trim());
+        const badge = tab==="them" ? `<span class="dept-badge">${esc(item.dept)}</span>` : "";
+        html += `
+          <div class="sla-card ${tab==="them"?"them":""}" id="${id}" onclick="toggleCard('${id}')">
+            <div class="card-head">
+              <div class="card-fn">${fn}</div>
+              ${badge}
+              <svg class="chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 6l4 4 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="card-body">
+              <div class="card-meta">
+                ${resp?`<div class="meta-item"><span class="meta-lbl">Исполнитель</span><span class="meta-val">${resp}</span></div>`:""}
+                ${cust?`<div class="meta-item"><span class="meta-lbl">Заказчик</span><span class="meta-val">${cust}</span></div>`:""}
+              </div>
+              ${metric?`<div class="metric-box">${metric}</div>`:""}
+            </div>
+          </div>`;
+      });
+      html += `</div>`;
+    });
+  }
+  el.innerHTML = html;
+}
+
+function setRefTab(tab) { refTab = tab; renderRef(); }
+function toggleCard(id) { document.getElementById(id)?.classList.toggle("open"); }
+
+// ══════════════════════════════════════════════════════════════
+// ОПРОС
+// ══════════════════════════════════════════════════════════════
+function renderSvyA() {
+  const el = document.getElementById("svyAContent");
+  if (!myDept) {
+    el.innerHTML = `<div class="survey-welcome"><h2>Квартальная оценка SLA</h2><p>Выберите ваш отдел выше, затем выберите отдел для оценки.</p><div class="hint">↑ выберите отдел в панели</div></div>`;
+    return;
+  }
+  const targets = DEPTS.filter(d => d!==myDept && MATRIX[myDept]?.[d]?.length);
+  if (!targets.length) {
+    el.innerHTML = `<div class="empty-msg">Для вашего отдела нет настроенных оценок других отделов.</div>`;
+    return;
+  }
+  const done = new Set(allResults.map(r=>r.target));
+
+  let html = `
+    <div style="font-size:20px;font-weight:700;margin-bottom:6px;">Выберите отдел для оценки</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:20px;">Вы оцениваете конкретные стандарты из справочника SLA</div>
+    <div class="target-list">`;
+
+  targets.forEach(executor => {
+    const cnt = MATRIX[myDept][executor].length;
+    const isDone = done.has(executor);
+    html += `
+      <div class="tgt-btn${isDone?" done":""}" onclick="startEval('${executor}')">
+        <div>
+          <div class="tgt-name">${isDone?"✓ ":""}${esc(executor)}</div>
+          <div class="tgt-meta">${cnt} стандарт${cnt===1?"":"а"} · 2 открытых вопроса</div>
+        </div>
+        <div style="font-size:13px;color:var(--muted);">${isDone?"Готово":"→"}</div>
+      </div>`;
+  });
+  html += `</div>
+    <div style="font-size:13px;color:var(--muted);">
+      Не уверены в стандарте? 
+      <span style="color:var(--accent);cursor:pointer;text-decoration:underline;" onclick="setMode('ref')">Откройте справочник SLA</span>
+    </div>`;
+  el.innerHTML = html;
+}
+
+function goSvyA() {
+  setSvyStep("svyA");
+  renderSvyA();
+}
+
+function startEval(executor) {
+  targetDept = executor;
+  answers = {};
+  setSvyStep("svyB");
+  document.getElementById("evalFrom").textContent = myDept + " оценивает:";
+  document.getElementById("evalTo").textContent = executor;
+  buildQuestions();
+  updateProg();
+}
+
+function buildQuestions() {
+  const qs = (MATRIX[myDept]||{})[targetDept]||[];
+  const c = document.getElementById("qContainer");
+  c.innerHTML = "";
+
+  qs.forEach((q, i) => {
+    const fn = (q.fn||"").replace(/\n/g," ").trim();
+    const metric = (q.metric||"").replace(/\n/g," ").trim();
+    const card = document.createElement("div");
+    card.className = "q-card";
+    card.innerHTML = `
+      <div class="q-num">Вопрос ${i+1} из ${qs.length}</div>
+      <div class="q-product">${esc(q.product||"")}</div>
+      <div class="q-fn">Как часто <strong>${esc(targetDept)}</strong> соблюдал этот стандарт?</div>
+      <div class="q-sla">
+        <span class="q-sla-label">Стандарт SLA</span>
+        ${esc(fn)} <br><strong>${esc(metric)}</strong>
+      </div>
+      <div class="freq-row" id="fr-${i}"></div>`;
+    c.appendChild(card);
+
+    const row = document.getElementById("fr-"+i);
+    FREQ.forEach(f => {
+      const btn = document.createElement("button");
+      btn.className = "freq-btn";
+      btn.textContent = f.label;
+      btn.onclick = () => {
+        row.querySelectorAll(".freq-btn").forEach(b => FREQ.forEach(ff=>b.classList.remove(ff.cls)));
+        btn.classList.add(f.cls);
+        answers[i] = f.id;
+        updateProg();
+      };
+      row.appendChild(btn);
+    });
+  });
+
+  // Открытые вопросы
+  const open = document.createElement("div");
+  open.className = "q-card";
+  open.innerHTML = `
+    <div class="open-section">
+      <div class="open-lbl">Были ли конкретные инциденты для разбора?</div>
+      <div class="open-sub">Опишите кратко: что произошло, когда, как повлияло на вашу работу</div>
+      <textarea class="oinp" id="incText" placeholder="Необязательно…"></textarea>
+    </div>
+    <div class="open-section">
+      <div class="open-lbl">Что мешает отделу «${esc(targetDept)}» соблюдать стандарты?</div>
+      <div class="open-sub">Можно выбрать несколько</div>
+      <div class="cbs" id="barrierCbs"></div>
+    </div>`;
+  c.appendChild(open);
+
+  const cbw = document.getElementById("barrierCbs");
+  BARRIERS.forEach((b, i) => {
+    const lbl = document.createElement("label");
+    lbl.className = "cb-row";
+    lbl.innerHTML = `<input type="checkbox" value="${i}"> ${esc(b)}`;
+    cbw.appendChild(lbl);
+  });
+}
+
+function updateProg() {
+  const total = (MATRIX[myDept]||{})[targetDept]?.length||0;
+  const done = Object.keys(answers).length;
+  const pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById("progText").textContent = done+" / "+total;
+  document.getElementById("progFill").style.width = pct+"%";
+  document.getElementById("submitBtn").disabled = done < total;
+}
+
+function submitEval() {
+  const qs = (MATRIX[myDept]||{})[targetDept]||[];
+  const incident = document.getElementById("incText")?.value?.trim()||"";
+  const barriers = [...document.querySelectorAll("#barrierCbs input:checked")].map(cb=>BARRIERS[+cb.value]);
+  const result = {
+    from: myDept, target: targetDept,
+    ts: new Date().toLocaleString("ru"),
+    answers: qs.map((q,i)=>({
+      product:q.product, fn:q.fn, metric:q.metric, freq:answers[i]||"na"
+    })),
+    incident, barriers,
+  };
+  allResults.push(result);
+  showDone(result);
+}
+
+function showDone(result) {
+  setSvyStep("svyC");
+  document.getElementById("doneTitle").textContent = "Оценка «"+result.target+"» отправлена";
+  const rem = DEPTS.filter(d => d!==myDept && MATRIX[myDept]?.[d]?.length && !allResults.find(r=>r.target===d));
+  document.getElementById("doneSub").textContent = rem.length
+    ? "Ещё "+rem.length+" отдел"+plural(rem.length,"","а","ов")+" для оценки."
+    : "Вы оценили все отделы. Спасибо!";
+  const fm = Object.fromEntries(FREQ.map(f=>[f.id,f]));
+  document.getElementById("resList").innerHTML = result.answers.map(a=>{
+    const f = fm[a.freq]||{label:"—",dot:"d-muted"};
+    return `<div class="res-row">
+      <div class="r-dot ${f.dot}"></div>
+      <div style="flex:1;color:var(--ink2);">${esc((a.fn||"").replace(/\n/g," ").substring(0,65))}</div>
+      <div style="font-size:12px;color:var(--muted);white-space:nowrap;">${f.label}</div>
+    </div>`;
+  }).join("");
+}
+
+function setSvyStep(id) {
+  document.querySelectorAll(".svy-step").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function plural(n,f1,f2,f5){
+  const n10=n%10,n100=n%100;
+  if(n10===1&&n100!==11)return f1;
+  if(n10>=2&&n10<=4&&(n100<10||n100>=20))return f2;
+  return f5;
+}
+
+function esc(s){return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+</script>
+</body>
+</html>
